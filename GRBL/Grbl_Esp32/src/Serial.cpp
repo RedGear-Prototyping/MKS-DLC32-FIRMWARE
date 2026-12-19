@@ -104,6 +104,7 @@ void heapCheckTask(void* pvParameters) {
 }
 
 void client_init() {
+    link_init();
 #ifdef DEBUG_REPORT_HEAP_SIZE
     // For a 2000-word stack, uxTaskGetStackHighWaterMark reports 288 words available
     xTaskCreatePinnedToCore(heapCheckTask, "ADC_WIDTH_10BiteapTask", 2000, NULL, 1, NULL, 1);
@@ -200,7 +201,12 @@ void clientCheckTask(void* pvParameters) {
             // Pick off realtime command characters directly from the serial stream. These characters are
             // not passed into the main buffer, but these set system state flag bits for realtime execution.
             if (is_realtime_command(data)) {
+                if (client == CLIENT_SERIAL && link_tripped() && static_cast<Cmd>(data) == Cmd::CycleStart) {
+                    continue;  // Erst wenn das Panel die Pause der Ueberwachung bestaetigt hat
+                }
                 execute_realtime_command(static_cast<Cmd>(data), client);
+            } else if (client == CLIENT_SERIAL) {
+                link_receive(data);  // Panel: nur geprueft an die Hauptschleife
             } else {
 #if defined(ENABLE_SD_CARD)
                 if (get_sd_state(false) < SDState::Busy) {
@@ -221,6 +227,7 @@ void clientCheckTask(void* pvParameters) {
 #endif  //ENABLE_SD_CARD
             }
         }  // if something available
+        link_watchdog();
         WebUI::COMMANDS::handle();
 #ifdef ENABLE_WIFI
         WebUI::wifi_config.handle();
@@ -454,8 +461,7 @@ void client_write(uint8_t client, const char* text) {
 #ifdef REVERT_TO_ARDUINO_SERIAL
         Serial.write(text);
 #else
-        Uart0.write(text);
-        
+        link_write(text);
 #endif
     }
     if (client == CLIENT_USB) {

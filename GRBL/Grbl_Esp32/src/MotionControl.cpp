@@ -536,6 +536,7 @@ void mc_reset() {
     // Only this function can set the system reset. Helps prevent multiple kill calls.
     if (!sys_rt_exec_state.bit.reset) {
         sys_rt_exec_state.bit.reset = true;
+        link_reset();
         // Kill spindle and coolant.
         spindle->stop();
         coolant_stop();

@@ -720,9 +720,7 @@ static Error sendSDpreview(char* parameter, AuthenticationLevel auth_level){
 }
 
 static Error sendSDfile(char* parameter, AuthenticationLevel auth_level){
-    ext_sendFile(SD, parameter, CLIENT_SERIAL);
-
-    return Error::Ok;
+    return ext_sendFile(SD, parameter, CLIENT_SERIAL);
 }
 
     static Error showSDFile(char* parameter, AuthenticationLevel auth_level) {  // ESP221

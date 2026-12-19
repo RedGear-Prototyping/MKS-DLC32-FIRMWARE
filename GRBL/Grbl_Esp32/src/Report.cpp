@@ -246,6 +246,7 @@ void report_status_message(Error status_code, uint8_t client) {
 // Prints alarm messages.
 void report_alarm_message(ExecAlarm alarm_code) {
     grbl_sendf(CLIENT_ALL, "ALARM:%d\r\n", static_cast<int>(alarm_code));  // OK to send to all clients
+    grbl_sendf(CLIENT_USB, "ALARM:%d\r\n", static_cast<int>(alarm_code));  // CLIENT_ALL does not include USB
     delay_ms(500);                                                         // Force delay to ensure message clears serial write buffer.
 }
 
@@ -289,6 +290,9 @@ void report_feedback_message(Message message) {  // ok to send to all clients
 // Welcome message
 void report_init_message(uint8_t client) {
     grbl_sendf(client, "\r\nGrbl %s ['$' for help]\r\n", GRBL_VERSION);
+    if (client == CLIENT_ALL) {  // CLIENT_ALL does not include USB
+        grbl_sendf(CLIENT_USB, "\r\nGrbl %s ['$' for help]\r\n", GRBL_VERSION);
+    }
 }
 
 // Grbl help message

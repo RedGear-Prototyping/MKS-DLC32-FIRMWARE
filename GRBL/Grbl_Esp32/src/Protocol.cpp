@@ -152,6 +152,8 @@ void protocol_main_loop() {
       first_restart = false; 
     }
 
+    link_ready();
+
     int c;
     bool is_need_next = false;
     for (;;) {
@@ -248,7 +250,9 @@ void protocol_main_loop() {
                         report_echo_line_received(line, client);
 #endif
                         // auth_level can be upgraded by supplying a password on the command line
-                        report_status_message(execute_line(line, client, WebUI::AuthenticationLevel::LEVEL_GUEST), client);
+                        int tag;
+                        line = link_begin_line(line, client, &tag);
+                        link_end_line(execute_line(line, client, WebUI::AuthenticationLevel::LEVEL_GUEST), client, tag);
                         empty_line(client);
                         break;
                     case Error::Overflow:

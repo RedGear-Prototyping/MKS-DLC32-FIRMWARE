@@ -23,7 +23,7 @@
 // Grbl versioning system
 const char* const GRBL_VERSION       = "1.1";
 // const char* const GRBL_VERSION       = "1.3a";
-const char* const GRBL_VERSION_BUILD = "2026033001";
+const char* const GRBL_VERSION_BUILD = "2026121903";
 
 //#include <sdkconfig.h>
 #include <Arduino.h>
@@ -54,6 +54,7 @@ const char* const GRBL_VERSION_BUILD = "2026033001";
 #include "Protocol.h"
 #include "Uart.h"
 #include "Serial.h"
+#include "Link.h"
 #include "Report.h"
 #include "Pins.h"
 #include "Spindles/Spindle.h"

@@ -47,7 +47,7 @@ void     listDir(fs::FS& fs, const char* dirname, uint8_t levels, uint8_t client
 
 void     ext_SDCard_Ok(fs::FS& fs, uint8_t client);
 void     ext_listFile(fs::FS& fs, const char* dir, uint8_t client);
-void     ext_sendFile(fs::FS& fs, const char* name, uint8_t client);
+Error    ext_sendFile(fs::FS& fs, char* parameter, uint8_t client);
 void     ext_sendPreview(fs::FS& fs, const char* name, uint8_t client);
 
 boolean  openFile(fs::FS& fs, const char* path);

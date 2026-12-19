@@ -185,38 +185,111 @@ void ext_sendPreview(fs::FS& fs, const char* name, uint8_t client) {
 }
 
 
-void ext_sendFile(fs::FS& fs, const char* name, uint8_t client) {
+// Sends one block of a file to the panel. Parameter: "<byte offset>,<block size>,<name>". The panel requests block after block and
+// repeats a block if a line got lost. Comments, empty lines and non-printable characters are removed.
+//   />b<offset>                                        begin
+//   /(<text>)                                          line, at most EXT_LINE_MAX characters
+//   /!<n>                                              n-th line of this block is too long, transfer canceled
+//   /<b<offset>,<next offset>,<lines>,<n>,<size>       end: number of sent lines, number of lines in the file part
+static const uint8_t  EXT_LINE_MAX   = 49;     // MAX_PROG_LINE - 1 of the panel
+static const uint16_t EXT_BLOCK_SIZE = 1400;   // must fit into the receive buffer of the panel (2048)
+static const uint16_t EXT_READ_SIZE  = 32000;  // limits the time for long comments
 
-    ext_SDCard_Ok(fs, client);
+Error ext_sendFile(fs::FS& fs, char* parameter, uint8_t client) {
+    char* name = parameter ? strchr(parameter, ',') : NULL;
+    if (name == NULL) {
+        return Error::InvalidValue;
+    }
+    uint32_t offset = strtoul(parameter, NULL, 10);
+    uint32_t limit  = strtoul(name + 1, NULL, 10);  // the panel asks for smaller blocks if the line is disturbed
+    name            = strchr(name + 1, ',');
+    if (name == NULL) {
+        return Error::InvalidValue;
+    }
+    name++;
+    if (limit > EXT_BLOCK_SIZE) {
+        limit = EXT_BLOCK_SIZE;
+    }
 
+    if (sys.state != State::Idle && sys.state != State::Alarm) {
+        return Error::IdleError;
+    }
+    if (get_sd_state(offset == 0) != SDState::Idle) {
+        return Error::FsFailedMount;
+    }
     File file = fs.open(name);
     if (!file) {
-        report_status_message(Error::FsFailedOpenFile, client);
-        return;
+        return Error::FsFailedOpenFile;
+    }
+    uint32_t size = file.size();
+    if (offset > size || !file.seek(offset)) {
+        file.close();
+        return Error::FsFailedRead;
     }
 
-    grbl_sendf(client,"/>file\n");
-    uint16_t c = 0;
-    String line_str;
-    char line[50];
-    char chr;
+    char     out[80];
+    char     line[EXT_LINE_MAX + 1];
+    uint8_t  length    = 0;
+    uint8_t  comment   = 0;  // 1 = in "(...)", 2 = after ";"
+    uint16_t lines     = 0;  // sent lines
+    uint16_t raw_lines = 0;  // lines in the file
+    uint16_t sent      = 0;
+    uint32_t pos       = offset;
 
-    while(file.available()){
-    chr = file.read();
-        if(chr != 10 && c < 50)
-        {
-            line_str += char(chr);
-            c ++;
-        }else{
-            line_str.toCharArray(line, 50);
-            line_str = "";
-            c = 0;
+    snprintf(out, sizeof(out), "/>b%u\n", offset);
+    grbl_send(client, out);
 
-            grbl_sendf(client, "/(%s)\n", line);
+    while (pos < size) {
+        int value = file.read();
+        if (value < 0) {
+            file.close();
+            return Error::FsFailedRead;
+        }
+        pos++;
+        char chr = value;
+
+        if (chr != '\n') {
+            if (comment == 1 && chr == ')') {
+                comment = 0;
+            } else if (comment == 0 && chr == '(') {
+                comment = 1;
+            } else if (comment == 0 && chr == ';') {
+                comment = 2;
+            } else if (comment == 0 && chr >= 0x20 && chr <= 0x7E && chr != ')' && !(chr == ' ' && length == 0)) {
+                if (length < EXT_LINE_MAX) {
+                    line[length++] = chr;
+                } else if (chr != ' ') {
+                    file.close();
+                    snprintf(out, sizeof(out), "/!%u\n", raw_lines + 1);
+                    grbl_send(client, out);
+                    return Error::Ok;
+                }
+            }
+        }
+
+        if (chr == '\n' || pos == size) {  // the last line may have no line end
+            while (length > 0 && line[length - 1] == ' ') {
+                length--;
+            }
+            line[length] = '\0';
+            raw_lines++;
+            if (length > 0) {
+                snprintf(out, sizeof(out), "/(%s)\n", line);
+                grbl_send(client, out);
+                lines++;
+                sent += length + 9;  // with CRC
+            }
+            length  = 0;
+            comment = 0;
+            if (sent >= limit || pos - offset >= EXT_READ_SIZE) {
+                break;
+            }
         }
     }
-    file.close();   
-    grbl_sendf(client,"/<file\n");
+    file.close();
+    snprintf(out, sizeof(out), "/<b%u,%u,%u,%u,%u\n", offset, pos, lines, raw_lines, size);
+    grbl_send(client, out);
+    return Error::Ok;
 }
 
 
