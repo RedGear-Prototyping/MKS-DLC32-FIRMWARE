@@ -73,9 +73,11 @@ bool filename_check(char *str, uint16_t num) {
 }
 
 char filename_check_str[255];
-void listDir(fs::FS& fs, const char* dirname, uint8_t levels, uint8_t client) {
+void listDir(fs::FS& fs, const char* dir, uint8_t levels, uint8_t client) {
     //char temp_filename[128]; // to help filter by extension	TODO: 128 needs a definition based on something
-    File root = fs.open(dirname);
+
+    File root = fs.open(dir);
+    grbl_sendf(CLIENT_SERIAL,"SD list dir\n");
     if (!root) {
         report_status_message(Error::FsFailedOpenDir, client);
         return;
@@ -101,6 +103,123 @@ void listDir(fs::FS& fs, const char* dirname, uint8_t levels, uint8_t client) {
         file = root.openNextFile();
     }
 }
+
+
+void ext_SDCard_Ok(fs::FS& fs, uint8_t client) {
+
+    if (get_sd_state(true) == SDState::Idle) {
+        grbl_sendf(client, "/SD\n");
+    }else{
+        grbl_sendf(client, "/NA\n");
+    }
+}
+
+void ext_listFile(fs::FS& fs, const char* name, uint8_t client) {
+
+    ext_SDCard_Ok(fs, client);
+
+    File root = fs.open(name);
+    if (!root) {
+        report_status_message(Error::FsFailedOpenDir, client);
+        return;
+    }
+    if (!root.isDirectory()) {
+        report_status_message(Error::FsDirNotFound, client);
+        return;
+    }
+    grbl_sendf(client,"/>list\n");
+    File file = root.openNextFile();
+    while (file) {     
+        if (file.isDirectory()) {
+            
+        }else{
+            
+            if (strncmp(file.name(), "/.", 2) != 0)
+            {
+                grbl_sendf(client, "/[%s]\n", file.name() + 1);
+            }    
+        }
+        file = root.openNextFile();
+    }
+    file.close();
+    grbl_sendf(client, "/<list\n");
+}
+
+
+
+void ext_sendPreview(fs::FS& fs, const char* name, uint8_t client) {
+
+    ext_SDCard_Ok(fs, client);
+
+    File file = fs.open(name);
+    if (!file) {
+        report_status_message(Error::FsFailedOpenFile, client);
+        return;
+    }
+
+    grbl_sendf(client,"/>preview\n");
+    uint16_t c = 0;
+    String line_str;
+    char line[50];
+    char chr;
+    uint8_t n = 0;
+
+    while(file.available()){    
+    chr = file.read();
+        if(n >= 14){break;}
+        if(chr != 10 && c < 50)
+        {
+            line_str += char(chr);
+            c ++;
+        }else{
+            line_str.toCharArray(line, 50);
+            line_str = "";
+            c = 0;
+            n ++;
+            grbl_sendf(client, "/(%s)\n", line);
+        }
+        
+    }
+    file.close();   
+    grbl_sendf(client,"/<preview\n");
+}
+
+
+void ext_sendFile(fs::FS& fs, const char* name, uint8_t client) {
+
+    ext_SDCard_Ok(fs, client);
+
+    File file = fs.open(name);
+    if (!file) {
+        report_status_message(Error::FsFailedOpenFile, client);
+        return;
+    }
+
+    grbl_sendf(client,"/>file\n");
+    uint16_t c = 0;
+    String line_str;
+    char line[50];
+    char chr;
+
+    while(file.available()){
+    chr = file.read();
+        if(chr != 10 && c < 50)
+        {
+            line_str += char(chr);
+            c ++;
+        }else{
+            line_str.toCharArray(line, 50);
+            line_str = "";
+            c = 0;
+
+            grbl_sendf(client, "/(%s)\n", line);
+        }
+    }
+    file.close();   
+    grbl_sendf(client,"/<file\n");
+}
+
+
 
 char mks_filename_check_str[255];
 void mks_listDir(fs::FS& fs, const char* dirname, uint8_t levels) { 

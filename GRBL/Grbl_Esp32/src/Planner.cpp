@@ -341,12 +341,10 @@ uint8_t plan_buffer_line(float* target, plan_line_data_t* pl_data) {
     }
     auto n_axis = number_axis->get();
 
-
     for (idx = 0; idx < n_axis; idx++) {
         // Calculate target position in absolute steps, number of steps for each axis, and determine max step events.
         // Also, compute individual axes distance for move and prep unit vector calculations.
         // NOTE: Computes true distance from converted step values.
-    
         target_steps[idx]       = lround(target[idx] * axis_settings[idx]->steps_per_mm->get());
         block->steps[idx]       = labs(target_steps[idx] - position_steps[idx]);
         block->step_event_count = MAX(block->step_event_count, block->steps[idx]);
@@ -379,6 +377,7 @@ uint8_t plan_buffer_line(float* target, plan_line_data_t* pl_data) {
             block->programmed_rate *= block->millimeters;
         }
     }
+
     // TODO: Need to check this method handling zero junction speeds when starting from rest.
     if ((block_buffer_head == block_buffer_tail) || (block->motion.systemMotion)) {
         // Initialize block entry speed as zero. Assume it will be starting from rest. Planner will correct this later.
@@ -431,6 +430,7 @@ uint8_t plan_buffer_line(float* target, plan_line_data_t* pl_data) {
             }
         }
     }
+
     // Block system motion from updating this data to ensure next g-code motion is computed correctly.
     if (!(block->motion.systemMotion)) {
         float nominal_speed = plan_compute_profile_nominal_speed(block);

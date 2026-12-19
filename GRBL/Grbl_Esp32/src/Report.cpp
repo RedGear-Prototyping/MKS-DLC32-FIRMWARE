@@ -55,6 +55,7 @@ EspClass esp;
 #endif
 const int DEFAULTBUFFERSIZE = 64;
 
+
 void grbl_send(uint8_t client, const char* text) {
     client_write(client, text);
 }
@@ -613,8 +614,13 @@ void report_realtime_status(uint8_t client) {
             bufsize = 512 - WebUI::SerialBT.available();
         }
 #    endif  //ENABLE_BLUETOOTH
+
         if (client == CLIENT_SERIAL) {
             bufsize = client_get_rx_buffer_available(CLIENT_SERIAL);
+        }
+
+        if (client == CLIENT_USB) {
+            bufsize = client_get_rx_buffer_available(CLIENT_USB);
         }
         sprintf(temp, "|Bf:%d,%d", plan_get_block_buffer_available(), bufsize);
         strcat(status, temp);
@@ -642,6 +648,64 @@ void report_realtime_status(uint8_t client) {
     }
     strcat(status, temp);
 #endif
+
+// Angepasst für Handbedienteil
+if (client == CLIENT_SERIAL){
+
+    switch (gc_state.modal.distance) {
+        case Distance::Absolute:
+            strcat(status, "|G90");
+            break;
+        case Distance::Incremental:
+            strcat(status, "|G91");
+            break;
+        default:
+            strcat(status, "|G90");
+    }
+
+    sprintf(temp, "G%d", gc_state.modal.coord_select + 54);
+    strcat(status, temp);
+
+    switch (gc_state.modal.motion) {
+
+        case Motion::Seek:
+            strcat(status, "G0");
+            break;
+        case Motion::Linear:
+            strcat(status, "G1");
+            break;
+        case Motion::CwArc:
+            strcat(status, "G2");
+            break;
+        case Motion::CcwArc:
+            strcat(status, "G3");
+            break;
+        default:
+            strcat(status, "G0");
+    }
+
+    switch (gc_state.modal.spindle) {
+        case SpindleState::Cw:
+            strcat(status, "M3");
+            break;
+        case SpindleState::Ccw:
+            strcat(status, "M4");
+            break;
+        case SpindleState::Disable:
+            strcat(status, "M5");
+            break;
+        default:
+            strcat(status, "M0");
+    }
+
+    strcat(status, "|THC");
+    sprintf(temp, "%.1fV", THC_ADC_Voltage);
+    strcat(status, temp);
+
+}
+
+
+
 #ifdef REPORT_FIELD_PIN_STATE
     AxisMask    lim_pin_state  = limits_get_state();
     ControlPins ctrl_pin_state = system_control_get_state();

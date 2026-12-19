@@ -198,9 +198,14 @@ enum class Cmd : uint8_t {
     SpindleOvrStop        = 0x9E,
     CoolantFloodOvrToggle = 0xA0,
     CoolantMistOvrToggle  = 0xA1,
-    ZOverrideReset        = 0xB0,
-    ZOverridePlus         = 0xB1,
-    ZOverrideMinus        = 0xB2,
+    THCEnable             = 0xA2,
+    THCDisable            = 0xA3,
+    THCVoltageSet         = 0xA4,
+    THCGainSet            = 0xA5,
+    ZOverridePlus         = 0xA6,
+    ZOverrideMinus        = 0xA7,
+    THCDiveSet            = 0xA8, 
+    SDCardOk              = 0xB3
 };
 
 // If homing is enabled, homing init lock sets Grbl into an alarm state upon power up. This forces

@@ -178,3 +178,21 @@ bool sys_set_analog(uint8_t io_num, float percent);
 void sys_analog_all_off();
 
 int8_t sys_get_next_PWM_chan_num();
+
+extern float THC_ADC_Voltage;
+extern float THC_ADC_Target;
+extern float THC_ADC_Dive;
+extern float THC_ADC_Gain;
+extern bool THC_Enable;
+
+
+
+#define Z_OVERRIDE_FP 1000
+
+extern volatile int32_t z_override_steps;      // verbleibende Steps (+/-)
+extern volatile int32_t z_override_v_fp;       // Geschwindigkeit in Steps/ISR (Fixed-Point)
+extern volatile int32_t z_override_accum_fp;   // Akkumulator für Bruchteile von Steps
+extern volatile int32_t z_override_accel_fp;   // Beschleunigung in Steps/ISR^2
+extern volatile float z_override_increment;
+
+

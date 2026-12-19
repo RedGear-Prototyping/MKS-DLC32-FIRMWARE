@@ -23,7 +23,7 @@
 // Grbl versioning system
 const char* const GRBL_VERSION       = "1.1";
 // const char* const GRBL_VERSION       = "1.3a";
-const char* const GRBL_VERSION_BUILD = "2024091601";
+const char* const GRBL_VERSION_BUILD = "2026033001";
 
 //#include <sdkconfig.h>
 #include <Arduino.h>
@@ -93,6 +93,8 @@ const char* const GRBL_VERSION_BUILD = "2024091601";
 
 void grbl_init();
 void run_once();
+
+void thc_loop(void);
 void _mc_task_init(void);
 
 void machine_init();                      // weak definition in Grbl.cpp

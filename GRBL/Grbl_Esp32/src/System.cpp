@@ -21,6 +21,21 @@
 #include "Grbl.h"
 #include "Config.h"
 
+
+float THC_ADC_Voltage = 0.0f;
+float THC_ADC_Target = 120.0f;
+float THC_ADC_Dive = 30.0f;
+float THC_ADC_Gain = 0.1f;
+bool THC_Enable = 0;
+
+volatile int32_t z_override_steps = 0;
+volatile int32_t z_override_v_fp = 0;
+volatile int32_t z_override_accum_fp = 0;
+volatile int32_t z_override_accel_fp = 0;
+
+volatile float z_override_increment = 0.1f;
+
+
 // Declare system global variable structure
 system_t               sys;
 int32_t                sys_position[MAX_N_AXIS];        // Real-time machine (aka home) position vector in steps.

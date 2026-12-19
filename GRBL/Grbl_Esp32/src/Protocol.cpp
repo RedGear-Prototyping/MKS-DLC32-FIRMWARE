@@ -624,6 +624,9 @@ void protocol_exec_rt_system() {
         default:
             break;
     }
+
+
+    thc_loop();
 }
 
 // Handles Grbl system suspend procedures, such as feed hold, safety door, and parking motion.

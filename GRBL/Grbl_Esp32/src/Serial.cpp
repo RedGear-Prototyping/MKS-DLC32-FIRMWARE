@@ -117,9 +117,14 @@ void client_init() {
     Uart0.setPins(0, 4);  // Tx 1, Rx 3 - standard hardware pins          (Aux 33,19)
     Uart0.begin(BAUD_RATE, Uart::Data::Bits8, Uart::Stop::Bits1, Uart::Parity::None);
 
+    Uart1.setPins(1, 3);  // Tx 1, Rx 3 - standard hardware pins          (Aux 33,19)
+    Uart1.begin(BAUD_RATE, Uart::Data::Bits8, Uart::Stop::Bits1, Uart::Parity::None);
+
     client_reset_read_buffer(CLIENT_ALL);
     // Uart0.write("\r\n");  // create some white space after ESP32 boot info
+
     Uart0.write("\n");  // create some white space after ESP32 boot info
+    Uart1.write("\n");  // create some white space after ESP32 boot info
 #endif
     clientCheckTaskHandle = 0;
     // create a task to check for incoming data
@@ -145,6 +150,16 @@ static uint8_t getClientChar(uint8_t* data) {
 #endif
         *data = res;
         return CLIENT_SERIAL;
+    }
+    if (client_buffer[CLIENT_USB].availableforwrite() && (res = Uart1.read()) != -1) {
+
+        *data = res;
+        if(res < 128)
+        {
+            Uart0.write(res + 128);
+        }
+        //Uart0.write(res);
+        return CLIENT_USB;
     }
     if (WebUI::inputBuffer.available()) {
         *data = WebUI::inputBuffer.read();
@@ -252,6 +267,8 @@ bool is_realtime_command(uint8_t data) {
 
 // Act upon a realtime character
 void execute_realtime_command(Cmd command, uint8_t client) {
+    uint8_t val;
+
     switch (command) {
         case Cmd::Reset:
             grbl_msg_sendf(CLIENT_ALL, MsgLevel::Debug, "Cmd::Reset");
@@ -354,17 +371,50 @@ void execute_realtime_command(Cmd command, uint8_t client) {
         case Cmd::CoolantMistOvrToggle:
             sys_rt_exec_accessory_override.bit.coolantMistOvrToggle = 1;
             break;
-        case Cmd::ZOverrideReset:
-            
+
+        case Cmd::THCEnable:
+            THC_Enable = true;
             break;
-        case Cmd::ZOverridePlus:         
-            motors_direct_step_z(0);
+        case Cmd::THCDisable:
+            THC_Enable = false;
+            break;
+        case Cmd::THCVoltageSet:
+            uint8_t lo, hi;
+            if (getClientChar(&hi) == client &&
+                getClientChar(&lo) == client)
+            {
+                uint16_t raw =  ((uint16_t)hi << 8) | (uint16_t)lo;
+                THC_ADC_Target = raw / 10.0f;
+            }
+
+            break;   
+        case Cmd::THCGainSet:
+            if (getClientChar(&val) == client)
+            {
+                THC_ADC_Gain = val / 10.0f;
+            }            
+            break;
+        case Cmd::ZOverridePlus:
+            z_override_init(); 
+            z_override_steps += lround(z_override_increment * axis_settings[Z_AXIS]->steps_per_mm->get());
+            //motors_direct_step_z(0);
             //plan_update_z_override(+0.1);
             break;
         case Cmd::ZOverrideMinus:
-            motors_direct_step_z(1);
+            z_override_init();
+            z_override_steps -= lround(z_override_increment * axis_settings[Z_AXIS]->steps_per_mm->get()); 
+            //motors_direct_step_z(1);
             //plan_update_z_override(-0.1);
             break;
+        case Cmd::THCDiveSet:
+            if (getClientChar(&val) == client)
+            {
+                THC_ADC_Dive = val;               
+            }            
+            break;
+        case Cmd::SDCardOk:
+            ext_SDCard_Ok(SD, CLIENT_SERIAL);
+            break; 
     }
 
     if(digitalRead(X_THC_UP_PIN) == 0)
@@ -400,12 +450,16 @@ void client_write(uint8_t client, const char* text) {
         WebUI::telnet_server.write((const uint8_t*)text, strlen(text));
     }
 #endif
-    if (client == CLIENT_SERIAL || client == CLIENT_ALL || client == CLIENT_LCD) {
+    if (client == CLIENT_SERIAL){ // || client == CLIENT_ALL || client == CLIENT_LCD) {
 #ifdef REVERT_TO_ARDUINO_SERIAL
         Serial.write(text);
 #else
         Uart0.write(text);
+        
 #endif
+    }
+    if (client == CLIENT_USB) {
+        Uart1.write(text);
     }
 }
 

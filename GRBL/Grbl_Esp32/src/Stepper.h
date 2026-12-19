@@ -97,6 +97,8 @@ extern stepper_id_t current_stepper;
 void IRAM_ATTR onSteppertimer();
 void IRAM_ATTR onStepperOffTimer();
 
+void z_override_init();
+
 void stepper_init();
 void stepper_switch(stepper_id_t new_stepper);
 

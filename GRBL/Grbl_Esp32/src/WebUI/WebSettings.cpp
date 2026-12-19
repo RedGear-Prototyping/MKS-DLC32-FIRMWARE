@@ -702,6 +702,29 @@ namespace WebUI {
         }
         return Error::Ok;
     }
+
+
+
+
+
+static Error sendSDList(char* parameter, AuthenticationLevel auth_level){
+    ext_listFile(SD, "/", CLIENT_SERIAL);
+
+    return Error::Ok;
+}
+
+static Error sendSDpreview(char* parameter, AuthenticationLevel auth_level){
+    ext_sendPreview(SD, parameter, CLIENT_SERIAL);
+
+    return Error::Ok;
+}
+
+static Error sendSDfile(char* parameter, AuthenticationLevel auth_level){
+    ext_sendFile(SD, parameter, CLIENT_SERIAL);
+
+    return Error::Ok;
+}
+
     static Error showSDFile(char* parameter, AuthenticationLevel auth_level) {  // ESP221
         if (sys.state != State::Idle && sys.state != State::Alarm) {
             return Error::IdleError;
@@ -1088,6 +1111,12 @@ namespace WebUI {
         new WebCommand("path", WEBCMD, WU, "ESP220", "SD/Run", runSDFile);
         new WebCommand("file_or_directory_path", WEBCMD, WU, "ESP215", "SD/Delete", deleteSDObject);
         new WebCommand(NULL, WEBCMD, WU, "ESP210", "SD/List", listSDFiles);
+        
+        new WebCommand("path", WEBCMD, WU, "SDL", "SDList", sendSDList);
+        new WebCommand("path", WEBCMD, WU, "SDP", "SDPreview", sendSDpreview);
+        new WebCommand("path", WEBCMD, WU, "SDF", "SDPreview", sendSDfile);
+
+
 #endif
 #ifdef WEB_COMMON
         new WebCommand(NULL, WEBCMD, WU, "ESP200", "SD/Status", showSDStatus);

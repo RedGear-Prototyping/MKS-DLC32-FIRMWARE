@@ -320,6 +320,44 @@ static void stepper_pulse_func() {
         }
     }
 
+
+//(gc_state.modal.spindle == SpindleState::Cw)
+bool planner_moves_z = (st.exec_block != NULL) && (st.exec_block->steps[Z_AXIS] > 0);
+
+if (!planner_moves_z && z_override_steps != 0) {
+    //Geschwindigkeit rampen (Fixed-Point)
+    if (z_override_v_fp < z_override_v_fp)
+        z_override_v_fp += z_override_accel_fp;
+    else if (z_override_v_fp > z_override_v_fp)
+        z_override_v_fp -= z_override_accel_fp;
+
+    //Akkumulator erhöhen
+    z_override_accum_fp += z_override_v_fp;
+
+    //maximal 1 Step pro Tick
+    if (z_override_accum_fp >= Z_OVERRIDE_FP) {
+        z_override_accum_fp -= Z_OVERRIDE_FP;
+
+        // Richtung setzen
+        bool dir_up = (z_override_steps > 0);
+        if (dir_up) st.dir_outbits |= bit(Z_AXIS);
+        else        st.dir_outbits &= ~bit(Z_AXIS);
+
+        // Step ausgeben
+        st.step_outbits |= bit(Z_AXIS);
+
+        // Steps zählen, sys_position nicht ändern
+        if (dir_up) z_override_steps--;
+        else        z_override_steps++;
+    }
+} else {
+    // Planner fährt Z → Override deaktivieren
+    z_override_steps = 0;
+    z_override_v_fp  = 0;
+    z_override_accum_fp = 0;
+}
+
+
     // During a homing cycle, lock out and prevent desired axes from moving.
     if (sys.state == State::Homing) {
         st.step_outbits &= sys.homing_axis_lock;
@@ -350,6 +388,29 @@ static void stepper_pulse_func() {
         case ST_RMT:
             break;
     }
+}
+
+
+//Neuberechnung der Z_Achse
+void z_override_init() {
+    bool z_dir_inverted = (dir_invert_mask->get() & (1 << Z_AXIS)) != 0;
+ 
+    if (z_dir_inverted) {z_override_increment = -0.1f;}else{z_override_increment = 0.1f;}
+
+    float steps_per_mm = axis_settings[Z_AXIS]->steps_per_mm->get();
+    float max_speed_mm_per_min = axis_settings[Z_AXIS]->max_rate->get();
+    float accel_mm_per_sec2 = axis_settings[Z_AXIS]->acceleration->get();
+
+    // Geschwindigkeit in Steps pro ISR-Tick (Fixed-Point)
+    float speed_steps_per_sec = max_speed_mm_per_min / 60.0f * steps_per_mm;
+    z_override_v_fp = lround(speed_steps_per_sec / (float)ticksPerMicrosecond);
+
+    // Beschleunigung in Steps pro ISR-Tick^2
+    float accel_steps_per_sec2 = accel_mm_per_sec2 * steps_per_mm;
+    z_override_accel_fp = lround(accel_steps_per_sec2 / (float)ticksPerMicrosecond);
+
+    z_override_accum_fp = 0;
+    
 }
 
 void stepper_init() {

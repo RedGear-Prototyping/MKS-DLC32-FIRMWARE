@@ -96,14 +96,17 @@
 #define X_THC_UP_PIN                GPIO_NUM_36
 #define Y_THC_DOWN_PIN              GPIO_NUM_35
 
-
+//#define THC_ADC_PIN                 GPIO_NUM_33
+#define THC_ADC_PIN                   ADC1_CHANNEL_5 // GPIO_NUM_33
 
 #if defined(USR_Z_MOTOR)
-#define Z_LIMIT_PIN                 GPIO_NUM_34
+//#define Z_LIMIT_PIN                 GPIO_NUM_34
 #endif
 
 #ifdef USE_BOARD_V2_0
-#define PROBE_PIN                   GPIO_NUM_22    
+//#define PROBE_PIN                   GPIO_NUM_22 
+#define PROBE_PIN                   GPIO_NUM_34 
+
 #else
 #define PROBE_PIN                   GPIO_NUM_2    
 #endif

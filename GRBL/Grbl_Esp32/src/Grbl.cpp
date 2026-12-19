@@ -26,15 +26,16 @@
 #include "mks/MKS_draw_ready.h"
 #include "mks/MKS_ctrl.h"
 #include "mks/MKS_SDCard.h"
+#include "driver/adc.h"
 
 void grbl_init() {
 
     disableCore0WDT();
     disableCore1WDT();
 
-    pinMode(LCD_EN, OUTPUT);
+    //pinMode(LCD_EN, OUTPUT);
     
-    LCD_BLK_OFF;
+    //LCD_BLK_OFF;
     
 #ifdef USE_I2S_OUT
     i2s_out_init();  // The I2S out must be initialized before it can access the expanded GPIO port
@@ -45,7 +46,7 @@ void grbl_init() {
     WiFi.enableAP(false);
     WiFi.mode(WIFI_OFF);
     client_init();  // Setup serial baud rate and interrupts
-    display_init();
+    //display_init();
 
 // show the map name at startup
 #ifdef MACHINE_NAME
@@ -84,6 +85,12 @@ void grbl_init() {
     WebUI::bt_config.begin();
 #endif
     WebUI::inputBuffer.begin();
+
+
+    pinMode(X_THC_UP_PIN, INPUT_PULLUP);
+    pinMode(Y_THC_DOWN_PIN, INPUT_PULLUP);
+
+
 }
 
 void phy_init_reinit(void) {
@@ -207,7 +214,58 @@ void run_once() {
     // This can exit on a system abort condition, in which case run_once()
     // is re-executed by an enclosing loop.
     protocol_main_loop();
+    
 }
+
+void thc_loop(void)
+{
+    adc1_config_width(ADC_WIDTH_BIT_12);        // 12-Bit-Auflösung
+    adc1_config_channel_atten(THC_ADC_PIN, ADC_ATTEN_DB_11); // 0-3.3V Messbereich
+
+    static uint32_t last_read = 0;
+    static uint16_t n = 0;
+    static uint32_t voltage = 0;
+    static uint8_t anti_dive = 0;
+
+    //if (millis() - last_read > 10) {   
+        //last_read = millis();
+
+        int raw = adc1_get_raw(THC_ADC_PIN);
+        voltage += raw;
+        n ++;
+
+        if(n >= 64)
+        {
+            double filter = voltage / 64;
+            THC_ADC_Voltage = filter * (500.0f / 4095.0f);
+            voltage = 0;
+            n = 0;
+
+            float thc_error = (THC_ADC_Gain / 10) * (THC_ADC_Voltage - THC_ADC_Target);
+            z_override_init();
+            if(THC_Enable == true && gc_state.modal.spindle == SpindleState::Cw && THC_ADC_Voltage > 10.0f)
+            { 
+                if(THC_ADC_Voltage < THC_ADC_Target + THC_ADC_Dive || THC_ADC_Dive == 0)
+                {
+                    z_override_steps = lround(thc_error * axis_settings[Z_AXIS]->steps_per_mm->get());
+                    anti_dive = 0; 
+                }else{
+                    if(anti_dive == 0)
+                    {
+                      z_override_steps = -1000;
+                      anti_dive = 1;  
+                    }
+                }
+            }
+
+        }
+ 
+
+    //}
+
+}
+
+
 
 void __attribute__((weak)) machine_init() {}
 
