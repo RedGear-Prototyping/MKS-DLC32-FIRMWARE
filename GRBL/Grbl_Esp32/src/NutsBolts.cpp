@@ -117,12 +117,18 @@ bool delay_msec(int32_t milliseconds, DwellMode mode) {
     int32_t i         = milliseconds / DWELL_TIME_STEP;
     int32_t remainder = i < 0 ? 0 : (milliseconds - DWELL_TIME_STEP * i);
 
+    if (mode == DwellMode::Dwell) {
+        plasma_repierced = false;
+    }
     while (i-- > 0) {
         if (sys.abort) {
             return false;
         }
         if (mode == DwellMode::Dwell) {
             protocol_execute_realtime();
+            if (plasma_repierced) {
+                return true;  // Pause waehrend G04: Die volle Wartezeit lief schon nach dem Wiederzuenden
+            }
         } else {  // DwellMode::SysSuspend
             // Execute rt_system() only to avoid nesting suspend loops.
             protocol_exec_rt_system();

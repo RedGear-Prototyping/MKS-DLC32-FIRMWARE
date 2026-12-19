@@ -1370,6 +1370,7 @@ Error gc_execute_line(char* line, uint8_t client) {
         // rather than gc_state, is used to manage laser state for non-laser motions.
         spindle->sync(gc_block.modal.spindle, (uint32_t)pl_data->spindle_speed);
         gc_state.modal.spindle = gc_block.modal.spindle;
+        plasma_pierce_ms       = 0;  // Gilt erst wieder ab dem naechsten G04
     }
     pl_data->spindle = gc_state.modal.spindle;
     // [8. Coolant control ]:
@@ -1433,7 +1434,12 @@ Error gc_execute_line(char* line, uint8_t client) {
 #endif
     // [10. Dwell ]:
     if (gc_block.non_modal_command == NonModal::Dwell) {
-        mc_dwell(int32_t(gc_block.values.p * 1000.0f));
+        int32_t dwell_ms = int32_t(gc_block.values.p * 1000.0f);
+        if (gc_state.modal.spindle != SpindleState::Disable) {
+            protocol_buffer_synchronize();  // Fuer die Bewegungen davor gilt noch die alte Wartezeit
+            plasma_pierce_ms = dwell_ms;    // Wird nach einer Pause wiederholt
+        }
+        mc_dwell(dwell_ms);
     }
     // [11. Set active plane ]:
     gc_state.modal.plane_select = gc_block.modal.plane_select;

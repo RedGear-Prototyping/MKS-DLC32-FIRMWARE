@@ -255,7 +255,8 @@ void link_watchdog() {
     if (gc_state.modal.spindle == SpindleState::Disable) {
         return;
     }
-    if (sys.state != State::Idle && sys.state != State::Cycle && sys.state != State::Hold) {
+    bool restoring = sys.state == State::SafetyDoor && sys.suspend.bit.initiateRestore;  // Wartezeit nach dem Wiederzuenden
+    if (sys.state != State::Idle && sys.state != State::Cycle && sys.state != State::Hold && !restoring) {
         return;  // Plasma ist schon aus
     }
     tripped                          = true;  // Sperrt "~", bis das Panel die Pause mit "#FF" bestaetigt, sonst zuendet das Plasma wieder

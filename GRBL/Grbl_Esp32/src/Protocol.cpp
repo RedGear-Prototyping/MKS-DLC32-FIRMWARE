@@ -633,6 +633,9 @@ void protocol_exec_rt_system() {
     thc_loop();
 }
 
+int32_t plasma_pierce_ms = 0;
+bool    plasma_repierced = false;
+
 // Handles Grbl system suspend procedures, such as feed hold, safety door, and parking motion.
 // The system will enter this loop, create local variables for suspend tasks, and return to
 // whatever function that invoked the suspend, such that Grbl resumes normal operation.
@@ -785,6 +788,10 @@ static void protocol_exec_rt_suspend() {
                                     spindle->set_state(restore_spindle, (uint32_t)restore_spindle_speed);
                                     // restore delay is done in the spindle class
                                     //delay_sec(int32_t(1000.0 * spindle_delay_spinup->get()), DwellMode::SysSuspend);
+                                    // Plasma: wie beim Einstechen warten, erst dann weiterfahren. Eine neue Pause bricht ab.
+                                    if (plasma_pierce_ms > 0 && delay_msec(plasma_pierce_ms, DwellMode::SysSuspend)) {
+                                        plasma_repierced = true;
+                                    }
                                 }
                             }
                         }

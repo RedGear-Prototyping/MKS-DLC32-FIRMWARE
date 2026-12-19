@@ -42,6 +42,11 @@ void protocol_main_loop();
 void protocol_execute_realtime();
 void protocol_exec_rt_system();
 
+// Wartezeit in ms nach dem Wiederzuenden des Plasmas: letztes G04 seit dem Zuenden (M03), 0 = keins
+extern int32_t plasma_pierce_ms;
+// Nach einer Pause wurde wieder gezuendet und die Wartezeit abgewartet, siehe delay_msec()
+extern bool plasma_repierced;
+
 // Executes the auto cycle feature, if enabled.
 void protocol_auto_cycle_start();
 
