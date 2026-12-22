@@ -186,14 +186,25 @@ void ext_sendPreview(fs::FS& fs, const char* name, uint8_t client) {
 
 
 // Sends one block of a file to the panel. Parameter: "<byte offset>,<block size>,<name>". The panel requests block after block and
-// repeats a block if a line got lost. Comments, empty lines and non-printable characters are removed.
+// repeats a block if a line got lost. Comments, empty lines, leading and trailing spaces, non-printable characters and "|" are
+// removed, spaces inside a line are kept. Several lines are packed into one, so the line end and CRC are sent less often.
 //   />b<offset>                                        begin
-//   /(<text>)                                          line, at most EXT_LINE_MAX characters
+//   /{<text>|<text>|...}                               lines, each at most EXT_LINE_MAX characters, at most EXT_PACK_MAX in all
 //   /!<n>                                              n-th line of this block is too long, transfer canceled
 //   /<b<offset>,<next offset>,<lines>,<n>,<size>       end: number of sent lines, number of lines in the file part
 static const uint8_t  EXT_LINE_MAX   = 49;     // MAX_PROG_LINE - 1 of the panel
+static const uint8_t  EXT_PACK_MAX   = 220;    // with "/{", "}", CRC and line end it must fit into the line buffer of the panel (256)
 static const uint16_t EXT_BLOCK_SIZE = 1400;   // must fit into the receive buffer of the panel (2048)
 static const uint16_t EXT_READ_SIZE  = 32000;  // limits the time for long comments
+
+// Sends the packed lines, returns the number of sent characters
+static uint16_t ext_sendPack(uint8_t client, char* pack, uint8_t length) {
+    char out[EXT_PACK_MAX + 8];
+    pack[length] = '\0';
+    snprintf(out, sizeof(out), "/{%s}\n", pack);
+    grbl_send(client, out);
+    return length + 9;  // with CRC
+}
 
 Error ext_sendFile(fs::FS& fs, char* parameter, uint8_t client) {
     char* name = parameter ? strchr(parameter, ',') : NULL;
@@ -229,6 +240,8 @@ Error ext_sendFile(fs::FS& fs, char* parameter, uint8_t client) {
 
     char     out[80];
     char     line[EXT_LINE_MAX + 1];
+    char     pack[EXT_PACK_MAX + 1];
+    uint8_t  packed    = 0;  // characters in pack
     uint8_t  length    = 0;
     uint8_t  comment   = 0;  // 1 = in "(...)", 2 = after ";"
     uint16_t lines     = 0;  // sent lines
@@ -255,7 +268,7 @@ Error ext_sendFile(fs::FS& fs, char* parameter, uint8_t client) {
                 comment = 1;
             } else if (comment == 0 && chr == ';') {
                 comment = 2;
-            } else if (comment == 0 && chr >= 0x20 && chr <= 0x7E && chr != ')' && !(chr == ' ' && length == 0)) {
+            } else if (comment == 0 && chr >= 0x20 && chr <= 0x7E && chr != ')' && chr != '|' && !(chr == ' ' && length == 0)) {
                 if (length < EXT_LINE_MAX) {
                     line[length++] = chr;
                 } else if (chr != ' ') {
@@ -274,17 +287,26 @@ Error ext_sendFile(fs::FS& fs, char* parameter, uint8_t client) {
             line[length] = '\0';
             raw_lines++;
             if (length > 0) {
-                snprintf(out, sizeof(out), "/(%s)\n", line);
-                grbl_send(client, out);
+                if (packed > 0 && packed + 1 + length > EXT_PACK_MAX) {
+                    sent += ext_sendPack(client, pack, packed);
+                    packed = 0;
+                }
+                if (packed > 0) {
+                    pack[packed++] = '|';
+                }
+                memcpy(pack + packed, line, length);
+                packed += length;
                 lines++;
-                sent += length + 9;  // with CRC
             }
             length  = 0;
             comment = 0;
-            if (sent >= limit || pos - offset >= EXT_READ_SIZE) {
+            if (sent + packed + 9 >= limit || pos - offset >= EXT_READ_SIZE) {
                 break;
             }
         }
+    }
+    if (packed > 0) {
+        sent += ext_sendPack(client, pack, packed);
     }
     file.close();
     snprintf(out, sizeof(out), "/<b%u,%u,%u,%u,%u\n", offset, pos, lines, raw_lines, size);
