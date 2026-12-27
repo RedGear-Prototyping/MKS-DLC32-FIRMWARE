@@ -423,18 +423,6 @@ void execute_realtime_command(Cmd command, uint8_t client) {
             ext_SDCard_Ok(SD, CLIENT_SERIAL);
             break; 
     }
-
-    if(digitalRead(X_THC_UP_PIN) == 0)
-    {
-        motors_direct_step_z(0);
-        //plan_update_z_override(0.1);
-    }
-    if(digitalRead(Y_THC_DOWN_PIN) == 0)
-    {
-        motors_direct_step_z(1);
-        //plan_update_z_override(-0.1);
-    }
-
 }
 
 void client_write(uint8_t client, const char* text) {

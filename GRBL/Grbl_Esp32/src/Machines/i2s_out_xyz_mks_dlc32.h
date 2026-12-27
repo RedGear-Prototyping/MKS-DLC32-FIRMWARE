@@ -90,11 +90,8 @@
 #define SPINDLE_OUTPUT_PIN          GPIO_NUM_22
 #endif
 
-//#define X_LIMIT_PIN                 GPIO_NUM_36
-//#define Y_LIMIT_PIN                 GPIO_NUM_35
-
-#define X_THC_UP_PIN                GPIO_NUM_36
-#define Y_THC_DOWN_PIN              GPIO_NUM_35
+#define X_LIMIT_PIN                 GPIO_NUM_36
+#define Y_LIMIT_PIN                 GPIO_NUM_35
 
 //#define THC_ADC_PIN                 GPIO_NUM_33
 #define THC_ADC_PIN                   ADC1_CHANNEL_5 // GPIO_NUM_33

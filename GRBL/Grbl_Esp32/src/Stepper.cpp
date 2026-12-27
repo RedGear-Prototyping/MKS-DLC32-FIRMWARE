@@ -312,7 +312,9 @@ static void stepper_pulse_func() {
         if (st.counter[axis] > st.exec_block->step_event_count) {
             st.step_outbits |= bit(axis);
             st.counter[axis] -= st.exec_block->step_event_count;
-            if (st.exec_block->direction_bits & bit(axis)) {
+            if (sys.state == State::Homing && !(sys.homing_axis_lock & bit(axis))) {
+                // Endschalter erreicht: Der Motor steht schon (siehe unten), also auch die Position nicht weiterzaehlen
+            } else if (st.exec_block->direction_bits & bit(axis)) {
                 sys_position[axis]--;
             } else {
                 sys_position[axis]++;

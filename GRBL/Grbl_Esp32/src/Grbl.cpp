@@ -85,12 +85,6 @@ void grbl_init() {
     WebUI::bt_config.begin();
 #endif
     WebUI::inputBuffer.begin();
-
-
-    pinMode(X_THC_UP_PIN, INPUT_PULLUP);
-    pinMode(Y_THC_DOWN_PIN, INPUT_PULLUP);
-
-
 }
 
 void phy_init_reinit(void) {
