@@ -43,6 +43,7 @@ struct PlMotion {
     uint8_t systemMotion : 1;    // Single motion. Circumvents planner state. Used by home/park.
     uint8_t noFeedOverride : 1;  // Motion does not honor feed override.
     uint8_t inverseTime : 1;     // Interprets feed rate value as inverse time when set.
+    uint8_t jog : 1;             // Jog-Zeile ($J=), siehe plan_only_jog()
 };
 
 // This struct stores a linear movement of a g-code block motion with its critical "nominal" values
@@ -102,6 +103,9 @@ void plan_reset_buffer();  // Reset buffer only.
 // in millimeters. Feed rate specifies the speed of the motion. If feed rate is inverted, the feed
 // rate is taken to mean "frequency" and would complete the operation in 1/feed_rate minutes.
 uint8_t plan_buffer_line(float* target, plan_line_data_t* pl_data);
+
+// true = im Puffer sind Bewegungen, und alle stammen von Jog-Zeilen
+bool plan_only_jog();
 
 // Called when the current block is no longer needed. Discards the block and makes the memory
 // availible for new blocks.

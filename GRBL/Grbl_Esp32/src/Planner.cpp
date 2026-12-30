@@ -317,6 +317,18 @@ void plan_update_z_override(float increment) {
     }
 }
 
+bool plan_only_jog() {
+    if (block_buffer_head == block_buffer_tail) {
+        return false;
+    }
+    for (uint8_t i = block_buffer_tail; i != block_buffer_head; i = plan_next_block_index(i)) {
+        if (!block_buffer[i].motion.jog) {
+            return false;
+        }
+    }
+    return true;
+}
+
 uint8_t plan_buffer_line(float* target, plan_line_data_t* pl_data) {
     // Prepare and initialize new block. Copy relevant pl_data for block execution.
     plan_block_t* block = &block_buffer[block_buffer_head];

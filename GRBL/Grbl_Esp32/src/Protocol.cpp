@@ -238,7 +238,7 @@ void protocol_buffer_synchronize() {
         if (sys.abort) {
             return;  // Check for system abort
         }
-    } while (plan_get_current_block() || (sys.state == State::Cycle));
+    } while (plan_get_current_block() || (sys.state == State::Cycle) || (sys.state == State::Jog));
 }
 
 // Auto-cycle start triggers when there is a motion ready to execute and if the main program is not
@@ -309,6 +309,21 @@ void protocol_exec_rt_system() {
         if (rt_exec_state.bit.statusReport) {
             report_realtime_status(CLIENT_ALL);
             sys_rt_exec_state.bit.statusReport = false;
+        }
+        // Der Jog-Abbruch kam genau am Ende der Bewegung an: Es gibt nichts mehr zu bremsen. Ohne das hier bliebe GRBL bis zum
+        // naechsten "~" im Haltezustand. Wartende Jog-Zeilen verwerfen.
+        if (rt_exec_state.bit.motionCancel && sys.state == State::Idle && !cycle_stop) {
+            sys_rt_exec_state.bit.motionCancel = false;
+            rt_exec_state.bit.motionCancel     = false;
+            if (sys_pl_data_inflight != NULL && ((plan_line_data_t*)sys_pl_data_inflight)->is_jog) {
+                sys_pl_data_inflight = NULL;
+            }
+            if (plan_only_jog()) {
+                plan_reset();
+                st_reset();
+                gc_sync_position();
+                plan_sync_position();
+            }
         }
         // NOTE: Once hold is initiated, the system immediately enters a suspend state to block all
         // main program processes until either reset or resumed. This ensures a hold completes safely.
@@ -425,7 +440,9 @@ void protocol_exec_rt_system() {
                         sys.step_control = {};  // Restore step control to normal operation
                         if (plan_get_current_block() && !sys.suspend.bit.motionCancel) {
                             sys.suspend.value = 0;  // Break suspend state.
-                            sys.state         = State::Cycle;
+                            // Eine Jog-Zeile, die genau am Ende der vorigen Bewegung ankam, bleibt ein Jog. Als Cycle wuerde
+                            // sie den Abbruch (0x85) ignorieren.
+                            sys.state = plan_only_jog() ? State::Jog : State::Cycle;
                             st_prep_buffer();  // Initialize step segment buffer before beginning cycle.
                             st_wake_up();
                         } else {                    // Otherwise, do nothing. Set and resume IDLE state.
