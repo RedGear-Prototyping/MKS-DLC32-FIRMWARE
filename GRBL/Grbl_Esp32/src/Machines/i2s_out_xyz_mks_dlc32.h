@@ -123,18 +123,19 @@
 #define GRBL_SPI_FREQ 			    40000000
 
 // === Default settings
+// Gleiche Werte wie save_Default() im Panel (CNC_TFT/src/page_settings.cpp), Aenderungen immer an beiden Stellen machen
 // #define DEFAULT_STEP_PULSE_MICROSECONDS I2S_OUT_USEC_PER_PULSE
 #define DEFAULT_STEP_PULSE_MICROSECONDS     10
 
-#define DEFAULT_STEPPER_IDLE_LOCK_TIME      25
+#define DEFAULT_STEPPER_IDLE_LOCK_TIME      255
 
 #define DEFAULT_STEPPING_INVERT_MASK    	0 // uint8_t
-#define DEFAULT_DIRECTION_INVERT_MASK   	1 // uint8_t
+#define DEFAULT_DIRECTION_INVERT_MASK   	2 // uint8_t
 #define DEFAULT_INVERT_ST_ENABLE        	0 // boolean
-#define DEFAULT_INVERT_LIMIT_PINS       	1 // boolean
-#define DEFAULT_INVERT_PROBE_PIN        	1 // boolean
+#define DEFAULT_INVERT_LIMIT_PINS       	0 // boolean
+#define DEFAULT_INVERT_PROBE_PIN        	0 // boolean
 
-#define DEFAULT_STATUS_REPORT_MASK 			1
+#define DEFAULT_STATUS_REPORT_MASK 			0
 
 #define DEFAULT_JUNCTION_DEVIATION  		0.01        // mm       
 #define DEFAULT_ARC_TOLERANCE       		0.002       // mm
@@ -146,7 +147,7 @@
 #define DEFAULT_HOMING_CYCLE_0              (bit(X_AXIS) | bit(Y_AXIS))
 #define DEFAULT_HOMING_CYCLE_1              0           // (bit(Z_AXIS))        /* If you want star Z axis, select (bit(Z_AXIS)) */
 #define DEFAULT_HOMING_ENABLE           	0           // false
-#define DEFAULT_HOMING_DIR_MASK         	1           // move positive dir Z,negative X,Y
+#define DEFAULT_HOMING_DIR_MASK         	3           // Endschalter von X und Y in Minus-Richtung (unten links)
 #define DEFAULT_HOMING_FEED_RATE        	300.0       // mm/min
 #define DEFAULT_HOMING_SEEK_RATE        	1000.0      // mm/min
 #define DEFAULT_HOMING_DEBOUNCE_DELAY   	250         // msec (0-65k)
@@ -155,27 +156,27 @@
 #ifdef USE_SPINDLE_RELAY
     #define DEFAULT_SPINDLE_RPM_MAX 1.0 // must be 1 so PWM duty is alway 100% to prevent relay damage
 #else
-    #define DEFAULT_SPINDLE_RPM_MAX 10000.0 // can be change to your spindle max
+    #define DEFAULT_SPINDLE_RPM_MAX 255.0 // can be change to your spindle max
 #endif
-#define DEFAULT_SPINDLE_RPM_MIN 0.0 // rpm
+#define DEFAULT_SPINDLE_RPM_MIN 255.0 // rpm
 
 #define DEFAULT_LASER_MODE 0 // false
 
 #define DEFAULT_X_STEPS_PER_MM 80.0
 #define DEFAULT_Y_STEPS_PER_MM 80.0
-#define DEFAULT_Z_STEPS_PER_MM 80.0
+#define DEFAULT_Z_STEPS_PER_MM 400.0
 
 #define DEFAULT_X_MAX_RATE 6000.0 // mm/s
 #define DEFAULT_Y_MAX_RATE 6000.0 // mm/s
-#define DEFAULT_Z_MAX_RATE 6000.0 // mm/s
+#define DEFAULT_Z_MAX_RATE 800.0 // mm/s
 
-#define DEFAULT_X_ACCELERATION 500.0 // mm/sec^2
-#define DEFAULT_Y_ACCELERATION 500.0 // mm/sec^2
-#define DEFAULT_Z_ACCELERATION 500.0 // mm/sec^2
+#define DEFAULT_X_ACCELERATION 300.0 // mm/sec^2
+#define DEFAULT_Y_ACCELERATION 300.0 // mm/sec^2
+#define DEFAULT_Z_ACCELERATION 20.0 // mm/sec^2
 
-#define DEFAULT_X_MAX_TRAVEL 450.0 // mm NOTE: Must be a positive value.
-#define DEFAULT_Y_MAX_TRAVEL 450.0 // mm NOTE: Must be a positive value.
-#define DEFAULT_Z_MAX_TRAVEL 50.0 // mm NOTE: Must be a positive value.
+#define DEFAULT_X_MAX_TRAVEL 10000.0 // mm NOTE: Must be a positive value.
+#define DEFAULT_Y_MAX_TRAVEL 10000.0 // mm NOTE: Must be a positive value.
+#define DEFAULT_Z_MAX_TRAVEL 500.0 // mm NOTE: Must be a positive value.
 
 #define DEFAULT_SPINDLE_FREQ        1920// 8000.0   // 1KHz
 #define DEFAULT_LASER_FULL_POWER    1000
@@ -183,6 +184,6 @@
 #define DEFAULT_SPINDLE_MIN_VALUE   0
 
 
-#define DEFAULT_BEEP_STATUS                 1
-#define DEFAULT_LANGUAGE_STATUS             1       // default simple engliash
+#define DEFAULT_BEEP_STATUS                 0
+#define DEFAULT_LANGUAGE_STATUS             0       // default simple engliash
 
