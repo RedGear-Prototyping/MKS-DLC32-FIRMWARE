@@ -96,7 +96,6 @@ void grbl_init();
 void run_once();
 
 void thc_loop(void);
-void _mc_task_init(void);
 
 void machine_init();                      // weak definition in Grbl.cpp
 void display_init();                      // weak definition in Grbl.cpp

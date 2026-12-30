@@ -19,7 +19,7 @@
 */
 
 #include "Config.h"
-#include "mks/MKS_LVGL.h"
+#include "Grbl.h"
 #ifdef ENABLE_SD_CARD
 #    include "SDCard.h"
 
@@ -316,51 +316,6 @@ Error ext_sendFile(fs::FS& fs, char* parameter, uint8_t client) {
 
 
 
-char mks_filename_check_str[255];
-void mks_listDir(fs::FS& fs, const char* dirname, uint8_t levels) { 
-
-    File root = fs.open(dirname);    //建立文件根目录并打开文件系统
-
-    // root 为空时判断为文件系统打开失败
-    if(!root) {
-        //...提示文件系统打开失败
-        return;
-    }
-
-    if (!root.isDirectory()) {
-        // ...找不到文件夹（根文件夹）
-        return;
-    }
-    File file = root.openNextFile(); 
-    
-    while(file) {
-
-        if (file.isDirectory()) {
-            if (levels) {
-                mks_listDir(fs, file.name(), levels - 1);
-            }
-        } else {
-
-            memcpy(mks_filename_check_str, file.name(), 255);
-            strcpy(mks_filename_check_str, file.name());
-
-            if(filename_check(mks_filename_check_str, strlen(mks_filename_check_str)) == true) {
-                if((mks_file_list.file_count >= ((mks_file_list.file_page * MKS_FILE_NUM)-(MKS_FILE_NUM))) 
-                    && (mks_file_list.file_count < (mks_file_list.file_page * MKS_FILE_NUM))) {
-                    memset(mks_file_list.filename_str[mks_file_list.file_begin_num], 0, sizeof(mks_file_list.filename_str[mks_file_list.file_begin_num]));
-                    strcpy(mks_file_list.filename_str[mks_file_list.file_begin_num], mks_filename_check_str);
-                    mks_file_list.file_size[mks_file_list.file_begin_num] = file.size();
-                    draw_filexx(mks_file_list.file_begin_num, mks_file_list.filename_str[mks_file_list.file_begin_num]);
-                    mks_file_list.file_begin_num++;
-                }
-                mks_file_list.file_count++;
-                if(mks_file_list.file_count >= (mks_file_list.file_page * MKS_FILE_NUM)) return;
-            }
-        }
-        file =  root.openNextFile();
-    }
-}
-
 boolean openFile(fs::FS& fs, const char* path) {
     myFile = fs.open(path);
     if (!myFile) {
@@ -381,24 +336,6 @@ boolean closeFile() {
     sd_current_line_number = 0;
     myFile.close();
     SD.end();
-    return true;
-}
-
-boolean setFilePos(uint32_t pos) {
-    if (!myFile) {
-        return false;
-    }
-
-    sd_current_line_number = 0;
-    myFile.seek(pos);
-}
-
-
-boolean mks_openFile(fs::FS& fs, const char* path) {
-    myFile = fs.open(path);
-    if (!myFile) {
-        return false;
-    }
     return true;
 }
 
@@ -430,18 +367,6 @@ boolean readFileLine(char* line, int maxlen) {
     return len || myFile.available();
 }
 
-boolean readFileBuff(uint8_t *buf, uint32_t size) {
-
-    if(!myFile) {
-        report_status_message(Error::FsFailedRead, SD_client);
-        return false;
-    }
-    myFile.read((uint8_t *)buf, size-1);
-    return true;
-}
-
-
-
 // return a percentage complete 50.5 = 50.5%
 float sd_report_perc_complete() {
     if (!myFile) {
@@ -453,10 +378,6 @@ float sd_report_perc_complete() {
 // mks fix
 uint32_t sd_get_current_line_number() {
     return sd_current_line_number;
-}
-
-void sd_set_current_line_number(uint32_t num) { 
-    sd_current_line_number = num;
 }
 
 SDState sd_state = SDState::Idle;
@@ -530,14 +451,5 @@ void sd_get_current_filename(char* name) {
         name[0] = 0;
     }
 }
-
-bool sd_file_check(const char* path) {
-
-    if(!myFile)  return false;
-
-    if(!(SD.open(path))) return false;
-    else return true;
-}
-
 
 #endif  //ENABLE_SD_CARD

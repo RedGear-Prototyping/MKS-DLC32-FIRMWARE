@@ -59,7 +59,6 @@
 #include "planner.h"
 
 
-// #include "mks/lcd_serial.h"
 //plan_block_t pl;
 
 // Define this to use the Arduino serial (UART) driver instead

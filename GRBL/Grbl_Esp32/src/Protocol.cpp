@@ -23,10 +23,6 @@
 */
 
 #include "Grbl.h"
-#include "mks/MKS_TS35.h"
-#include "lvgl.h"
-#include "mks/MKS_draw_print.h"
-#include "mks/MKS_draw_wifi.h"
 
 
 static void protocol_exec_rt_suspend();
@@ -110,7 +106,6 @@ bool can_park() {
 void protocol_main_loop() {
 
     static bool first_restart = true;
-    uint16_t re_cmd[] = {0x18}; // 复位命令
 
     client_reset_read_buffer(CLIENT_ALL);
     empty_lines();
@@ -145,10 +140,10 @@ void protocol_main_loop() {
     // Primary loop! Upon a system abort, this exits back to main() to reset the system.
     // This is also where Grbl idles while waiting for something to do.
     // ---------------------------------------------------------------------------------
-    MKS_GRBL_CMD_SEND("$x\n");   // 主动解锁
+    serila_write_into_buffer((uint8_t*)"$x\n");  // Sperre nach dem Start aufheben
 
     if(first_restart == true) {
-      MKS_GRBL_CMD_SEND(re_cmd);  
+      serila_write_into_buffer((uint8_t*)"\x18");  // Reset
       first_restart = false; 
     }
 
@@ -158,7 +153,6 @@ void protocol_main_loop() {
     bool is_need_next = false;
     for (;;) {
 
-#if 1
 #ifdef ENABLE_SD_CARD
         if (SD_ready_next) {
             char fileLine[255];
@@ -167,67 +161,18 @@ void protocol_main_loop() {
                     report_status_message(execute_line(fileLine, SD_client, SD_auth_level), SD_client);
                 } 
                 else {
-                    if(mks_grbl.carve_times != 0) mks_grbl.carve_times--;
+                    char temp[50];
+                    sd_get_current_filename(temp);
+                    grbl_notifyf("SD print done", "%s print is successful", temp);
+                    grbl_send(CLIENT_ALL, "SD Print Finish!\n");
 
-                    if(mks_grbl.carve_times > 0) {
-                        setFilePos(0);
-                        grbl_sendf(CLIENT_SERIAL , "times:%d\n", mks_grbl.carve_times);
-                    }else {
-                        char temp[50];
-                        sd_get_current_filename(temp);
-                        if (mks_grbl.is_mks_ts35_flag == true) { 
-                            mks_ui_page.mks_ui_page = MKS_UI_PAGE_LOADING;
-                            mks_ui_page.wait_count = DEFAULT_UI_COUNT;
-                            mks_draw_finsh_pupop(); // show print finsh 
-                        }
-                        grbl_notifyf("SD print done", "%s print is successful", temp);
-                        grbl_send(CLIENT_ALL, "SD Print Finish!\n");
-                        // MKS_GRBL_CMD_SEND("G0 X0 Y0 Z0 F300\n");
+                    sys_rt_f_override = FeedOverride::Default;
+                    sys_rt_r_override = RapidOverride::Default;
+                    sys_rt_s_override = SpindleSpeedOverride::Default;
 
-                        sys_rt_f_override                    = FeedOverride::Default;
-                        sys_rt_r_override                    = RapidOverride::Default;
-                        sys_rt_s_override                    = SpindleSpeedOverride::Default;
-
-                        closeFile();  // close file and clear SD ready/running flags
-                    }
+                    closeFile();  // close file and clear SD ready/running flags
                 }
         }
-#endif
-#else
-#ifdef ENABLE_SD_CARD
-        if (SD_ready_next) {
-            char fileLine[255];
-            if (readFileLine(fileLine, 255)) {
-                if (is_rb_empty(&rb_sd) == true) {
-                    rb_write(&rb_sd, fileLine);
-                }
-                SD_ready_next = false;
-                rb_read(&rb_sd, fileLine);
-                report_status_message(execute_line(fileLine, SD_client, SD_auth_level), SD_client);
-            } 
-            else {
-                char temp[50];
-                sd_get_current_filename(temp);
-                if (mks_grbl.is_mks_ts35_flag == true) { 
-                    mks_ui_page.mks_ui_page = MKS_UI_PAGE_LOADING;
-                    mks_ui_page.wait_count = DEFAULT_UI_COUNT;
-                    mks_draw_finsh_pupop(); // show print finsh 
-                }
-                grbl_notifyf("SD print done", "%s print is successful", temp);
-                closeFile();  // close file and clear SD ready/running flags
-            }
-        }
-        else {
-                if((sys.state == State::Cycle)) {  
-                    if(is_rb_full(&rb_sd) == false) {
-                        char fileLine[255];
-                        if (readFileLine(fileLine, 255)) {
-                            rb_write(&rb_sd, fileLine);
-                        }
-                    }
-                }
-        }
-#endif
 #endif
         // Receive one line of incoming serial data, as the data becomes available.
         // Filtering, if necessary, is done later in gc_execute_line(), so the
@@ -281,12 +226,6 @@ void protocol_main_loop() {
                     motors_set_disable(true);
                 }
             }
-        }
-        // spindle_check();
-        if(mks_ui_page.mks_ui_page == MKS_UI_Wifi) {   
-            #if defined(ENABLE_WIFI)
-            mks_wifi_connect(wifi_send_username, wifi_send_password);   // 扫描wifi是否需要被发送指令连接
-            #endif
         }
     }
     return; /* Never reached */
@@ -350,22 +289,6 @@ void protocol_exec_rt_system() {
         if ((alarm == ExecAlarm::HardLimit) || (alarm == ExecAlarm::SoftLimit)) {
             // report_feedback_message(Message::CriticalEvent);
 
-            // if(ui_move_ctrl.limit_dis_delay_count == 2) {
-            if(alarm == ExecAlarm::HardLimit) {
-                if(mks_ui_page.mks_ui_page != MKS_UI_TEST) {
-                    draw_global_popup("Hard limit!");
-                }
-                
-            }else if(alarm == ExecAlarm::SoftLimit) {
-                if(mks_ui_page.mks_ui_page != MKS_UI_TEST) {
-                    draw_global_popup("Soft limit!");
-                }
-            }
-            
-                // ui_move_ctrl.limit_dis_delay_count = 0;
-            // }
-            // ui_move_ctrl.limit_dis_delay_count++;
-            
             // sys_rt_exec_state.bit.reset = false;  // Disable any existing reset
             // do {  // mks limit disable
             //     // Block everything, except reset and status reports, until user issues reset or power

@@ -29,7 +29,6 @@
 #    include <SPIFFS.h>
 #    include <cstring>
 #    include "WifiServices.h"
-#    include "../mks/MKS_LVGL.h"
 
 namespace WebUI {
     WiFiConfig wifi_config;
@@ -210,11 +209,9 @@ namespace WebUI {
         switch (event) {
             case SYSTEM_EVENT_STA_GOT_IP:
                 grbl_sendf(CLIENT_ALL, "[MSG:Connected with %s]\r\n", WiFi.localIP().toString().c_str());
-                    mks_grbl.wifi_connect_status = true;
                 break;
             case SYSTEM_EVENT_STA_DISCONNECTED:
                 grbl_send(CLIENT_ALL, "[MSG:Disconnected]\r\n");
-                    mks_grbl.wifi_connect_status = false;
                 break;
             default:
                 break;
@@ -340,8 +337,6 @@ namespace WebUI {
         if (WiFi.begin(SSID.c_str(), (password.length() > 0) ? password.c_str() : NULL)) {
             grbl_send(CLIENT_ALL, "\n[MSG:Client Started]\r\n");
             grbl_sendf(CLIENT_ALL, "[MSG:Connecting %s]\r\n", SSID.c_str());
-            memset(mks_wifi.wifi_name_connect, 0, sizeof(mks_wifi.wifi_name_connect));
-            memcpy(mks_wifi.wifi_name_connect, SSID.c_str(), sizeof(mks_wifi.wifi_name_connect));
             return ConnectSTA2AP();
         } else {
             grbl_send(CLIENT_ALL, "[MSG:Starting client failed]\r\n");
@@ -476,9 +471,6 @@ namespace WebUI {
             wifi_services.begin();
         } else if (wifiMode == ESP_WIFI_STA) {
             if (!mks_StartSTA()) {
-                #if defined(ENABLE_WIFI)
-                    mks_wifi.wifi_scanf_status = wifi_scanf_fail;
-                #endif
                 StartAP();
             }
             //start services
@@ -513,9 +505,6 @@ namespace WebUI {
         } else if (wifiMode == ESP_WIFI_STA) {
             if (!StartSTA()) {
                 grbl_sendf(CLIENT_ALL, "[MSG:Cannot connect to %s]\r\n", wifi_sta_ssid->get());
-                #if defined(ENABLE_WIFI)
-                    mks_wifi.wifi_scanf_status = wifi_scanf_fail;
-                #endif
                 StartAP();
             }
             //start services

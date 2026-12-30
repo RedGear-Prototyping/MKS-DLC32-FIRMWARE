@@ -21,11 +21,6 @@
 #include "Grbl.h"
 #include <WiFi.h>
 
-#include "mks/MKS_TS35.h"
-#include "mks/MKS_LVGL.h"
-#include "mks/MKS_draw_ready.h"
-#include "mks/MKS_ctrl.h"
-#include "mks/MKS_SDCard.h"
 #include "driver/adc.h"
 
 void grbl_init() {
@@ -33,12 +28,12 @@ void grbl_init() {
     disableCore0WDT();
     disableCore1WDT();
 
-    //pinMode(LCD_EN, OUTPUT);
-    
-    //LCD_BLK_OFF;
-    
 #ifdef USE_I2S_OUT
     i2s_out_init();  // The I2S out must be initialized before it can access the expanded GPIO port
+#endif
+#ifdef BEEPER
+    pinMode(BEEPER, OUTPUT);
+    digitalWrite(BEEPER, LOW);
 #endif
     WiFi.persistent(false);
     WiFi.disconnect(true);
@@ -87,13 +82,6 @@ void grbl_init() {
     WebUI::inputBuffer.begin();
 }
 
-void phy_init_reinit(void) {
-    coolant_init();
-    limits_init();
-    probe_init();
-    // mks_probe_init();
-}
-
 void reset_mc_config(void) {
 
     State prior_state = sys.state;
@@ -116,20 +104,9 @@ void reset_mc_config(void) {
     client_reset_read_buffer(CLIENT_ALL);
 }
 
-void _mc_task_init(void) {
-
-    mks_grbl_parg_init();
-    ts35_beep_init();
-    bsp_led_init();
-    tft_TS35_init();
-    test_cfg_find_init();
-    disp_task_init();
-}
-
-
 static void reset_variables() {
     // Reset system variables.
-    static bool lcd_init_status = false;
+    static bool first_start = true;
     // State prior_state = sys.state;
     // memset(&sys, 0, sizeof(system_t));  // Clear system struct variable.
     // sys.state             = prior_state;
@@ -154,18 +131,11 @@ static void reset_variables() {
     // client_reset_read_buffer(CLIENT_ALL);
     gc_init();  // Set g-code parser to default state
 
-    test_cfg_find_init();
-
     spindle->stop();
 
-    if(mks_grbl.is_test_mode != true) {
-        coolant_init();
-        limits_init();
-        probe_init();
-    }else if(mks_grbl.is_test_mode == true) {
-        pin_init();
-        grbl_send(CLIENT_SERIAL, "pin init\n");
-    }
+    coolant_init();
+    limits_init();
+    probe_init();
 
     plan_reset();  // Clear block buffer and planner variables
     st_reset();    // Clear stepper subsystem variables
@@ -178,28 +148,17 @@ static void reset_variables() {
     // this is needed if a jogCancel comes along after we have already parsed a jog and it is in-flight.
     sys_pl_data_inflight = NULL;
 
-     /*LCD---GUI*/
-    if(!lcd_init_status) {
-        lcd_init_status = true;
-
-        /* SD cfg updata */
-        if(mks_grbl.is_test_mode != true) {
-            mks_updata_init();
-        }else {
-            mks_updata.updata_flag = UD_NONE;
-        }
-
-        if(mks_updata.updata_flag == UD_NO_FILE) {
-            WebUI::wifi_config.mks_setup();
-        }
-        
+    if (first_start) {
+        first_start = false;
+#ifdef ENABLE_WIFI
+        WebUI::wifi_config.mks_setup();
+#endif
 #if defined(USE_BL_TOUCH)
         BLTOUCH_push_up();
         delay_ms(100);
         BLTOUCH_push_down();
 #endif
     }
-    spindle_check_init();
 }
 
 void run_once() {

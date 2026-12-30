@@ -22,7 +22,6 @@
 
 #define USE_BOARD_V2_0
 
-#define USE_LCD_DMA
 
 #define USR_USER_KB  
 
@@ -108,14 +107,6 @@
 #define PROBE_PIN                   GPIO_NUM_2    
 #endif
 
-#define LCD_SCK				        NULL //GPIO_NUM_18
-#define LCD_MISO				    NULL //GPIO_NUM_19
-#define LCD_MOSI				    NULL //GPIO_NUM_23
-#define LCD_RS					    NULL //GPIO_NUM_33
-#define LCD_EN					    NULL //GPIO_NUM_5     
-#define LCD_RST					    NULL //GPIO_NUM_27     
-#define LCD_CS					    NULL //GPIO_NUM_25
-#define TOUCH_CS				    NULL //GPIO_NUM_26
 #define BEEPER					    I2SO(7)
 
 #define IIC_SCL                     NULL //GPIO_NUM_4

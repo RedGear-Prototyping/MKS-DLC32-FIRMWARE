@@ -23,7 +23,6 @@
 */
 
 #include "Grbl.h"
-#include "mks/MKS_draw_lvgl.h"
 
 // M_PI is not defined in standard C/C++ but some compilers
 // support it anyway.  The following suppresses Intellisense
@@ -56,11 +55,7 @@ bool mc_line(float* target, plan_line_data_t* pl_data) {
     // from everywhere in Grbl.
     if (soft_limits->get()) {
         // NOTE: Block jog state. Jogging is a special case and soft limits are handled independently.
-        // if (sys.state != State::Jog) {
-        //     limits_soft_check(target);
-        // }  // mks_fix
-
-        if((sys.state != State::Jog) && (mks_ui_page.mks_ui_page != MKS_UI_Pring)) {
+        if (sys.state != State::Jog) {
             limits_soft_check(target);
         }
     }
@@ -461,12 +456,10 @@ GCUpdatePos mc_probe_cycle(float* target, plan_line_data_t* pl_data, uint8_t par
             grbl_send(CLIENT_WEBUI, "Probe cycle succeed\n");
             memcpy(sys_probe_position, sys_position, sizeof(sys_position));
         } else {
-            probe_run.flag = 2;
             grbl_send(CLIENT_WEBUI, "Probe cycle fail\n");
             sys_rt_exec_alarm = ExecAlarm::ProbeFailContact;
         }
     } else {
-        probe_run.flag = 1;
         grbl_send(CLIENT_WEBUI, "Probe cycle succeed\n");
         sys.probe_succeeded = true;  // Indicate to system the probing cycle completed successfully.
     }
