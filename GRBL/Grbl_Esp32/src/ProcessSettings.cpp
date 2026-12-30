@@ -33,16 +33,6 @@ void show_setting(const char* name, const char* value, const char* description, 
 }
 
 void settings_restore(uint8_t restore_flag) {
-#ifdef WIFI_OR_BLUETOOTH
-    if (restore_flag & SettingsRestore::Wifi) {
-#    ifdef ENABLE_WIFI
-        WebUI::wifi_config.reset_settings();
-#    endif
-#    ifdef ENABLE_BLUETOOTH
-        WebUI::bt_config.reset_settings();
-#    endif
-    }
-#endif
     if (restore_flag & SettingsRestore::Defaults) {
         bool restore_startup = restore_flag & SettingsRestore::StartupLines;
         for (Setting* s = Setting::List; s; s = s->next()) {
@@ -301,7 +291,6 @@ std::map<const char*, uint8_t, cmp_str> restoreCommands = {
 #ifdef ENABLE_RESTORE_WIPE_ALL
     { "*", SettingsRestore::All },        { "all", SettingsRestore::All },
 #endif
-    { "@", SettingsRestore::Wifi },       { "wifi", SettingsRestore::Wifi },
 };
 Error restore_settings(const char* value, WebUI::AuthenticationLevel auth_level, WebUI::ESPResponseStream* out) {
     if (!value) {

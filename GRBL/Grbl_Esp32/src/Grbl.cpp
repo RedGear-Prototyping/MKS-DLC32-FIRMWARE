@@ -19,7 +19,6 @@
 */
 
 #include "Grbl.h"
-#include <WiFi.h>
 
 #include "driver/adc.h"
 
@@ -35,11 +34,10 @@ void grbl_init() {
     pinMode(BEEPER, OUTPUT);
     digitalWrite(BEEPER, LOW);
 #endif
-    WiFi.persistent(false);
-    WiFi.disconnect(true);
-    WiFi.enableSTA(false);
-    WiFi.enableAP(false);
-    WiFi.mode(WIFI_OFF);
+    // ADC dauerhaft eingeschaltet lassen: Sonst schaltet ihn adc1_get_raw() bei jeder THC-Messung ein und aus, und beim
+    // Einschalten zieht der ESP32 GPIO36 (Endschalter X) fuer etwa 80 ns auf Low (siehe driver/adc.h). Der Interrupt der
+    // Endschalter wuerde das als Ausloesen werten. Muss vor limits_init() stehen.
+    adc_power_acquire();
     client_init();  // Setup serial baud rate and interrupts
     //display_init();
 
@@ -73,12 +71,6 @@ void grbl_init() {
     }
 #endif
     Spindles::Spindle::select();
-#ifdef ENABLE_WIFI
-    // WebUI::wifi_config.begin();
-#endif
-#ifdef ENABLE_BLUETOOTH
-    WebUI::bt_config.begin();
-#endif
     WebUI::inputBuffer.begin();
 }
 
@@ -150,9 +142,6 @@ static void reset_variables() {
 
     if (first_start) {
         first_start = false;
-#ifdef ENABLE_WIFI
-        WebUI::wifi_config.mks_setup();
-#endif
 #if defined(USE_BL_TOUCH)
         BLTOUCH_push_up();
         delay_ms(100);

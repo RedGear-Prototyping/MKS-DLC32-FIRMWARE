@@ -1,6 +1,5 @@
 #pragma once
 
-#include "WebUI/JSONEncoder.h"
 #include <map>
 #include <nvs.h>
 #include "WebUI/ESPResponse.h"
@@ -14,7 +13,7 @@ enum SettingsRestore {
     Parameters   = bit(1),
     StartupLines = bit(2),
     // BuildInfo = bit(3), // Obsolete
-    Wifi = bit(4),
+    // Wifi      = bit(4), // Obsolete
     All  = 0xff,
 };
 
@@ -84,9 +83,7 @@ public:
     ~Command() {}
     Command(const char* description, type_t type, permissions_t permissions, const char* grblName, const char* fullName, bool (*cmdChecker)());
 
-    // The default implementation of addWebui() does nothing.
     // Derived classes may override it to do something.
-    virtual void addWebui(WebUI::JSONencoder*) {};
 
     virtual Error action(char* value, WebUI::AuthenticationLevel auth_level, WebUI::ESPResponseStream* out) = 0;
 };
@@ -144,9 +141,7 @@ public:
     virtual void load() {};
     virtual void setDefault() {};
 
-    // The default implementation of addWebui() does nothing.
     // Derived classes may override it to do something.
-    virtual void addWebui(WebUI::JSONencoder*) {};
 
     virtual Error       setStringValue(char* value) = 0;
     Error               setStringValue(String s) { return setStringValue(s.c_str()); }
@@ -189,7 +184,6 @@ public:
 
     void        load();
     void        setDefault();
-    void        addWebui(WebUI::JSONencoder*);
     Error       setStringValue(char* value);
     const char* getStringValue();
     const char* getDefaultString();
@@ -218,7 +212,6 @@ public:
 
     void        load();
     void        setDefault();
-    void        addWebui(WebUI::JSONencoder*);
     Error       setStringValue(char* value);
     const char* getCompatibleValue();
     const char* getStringValue();
@@ -283,8 +276,6 @@ public:
 
     void load();
     void setDefault();
-    // There are no Float settings in WebUI
-    void        addWebui(WebUI::JSONencoder*) {}
     Error       setStringValue(char* value);
     const char* getStringValue();
     const char* getDefaultString();
@@ -318,7 +309,6 @@ public:
 
     void        load();
     void        setDefault();
-    void        addWebui(WebUI::JSONencoder*);
     Error       setStringValue(char* value);
     const char* getStringValue();
     const char* getDefaultString();
@@ -359,7 +349,6 @@ public:
 
     void        load();
     void        setDefault();
-    void        addWebui(WebUI::JSONencoder*);
     Error       setStringValue(char* value);
     const char* getStringValue();
     const char* getDefaultString();
@@ -386,47 +375,13 @@ public:
 
     void load();
     void setDefault();
-    // There are no Flag settings in WebUI
     // The booleans are expressed as Enums
-    void        addWebui(WebUI::JSONencoder*) {}
     Error       setStringValue(char* value);
     const char* getCompatibleValue();
     const char* getStringValue();
     const char* getDefaultString();
 
     bool get() { return _currentValue; }
-};
-
-class IPaddrSetting : public Setting {
-private:
-    uint32_t _defaultValue;
-    uint32_t _currentValue;
-    uint32_t _storedValue;
-
-public:
-    IPaddrSetting(const char*   description,
-                  type_t        type,
-                  permissions_t permissions,
-                  const char*   grblName,
-                  const char*   name,
-                  uint32_t      defVal,
-                  bool (*checker)(char*));
-    IPaddrSetting(const char*   description,
-                  type_t        type,
-                  permissions_t permissions,
-                  const char*   grblName,
-                  const char*   name,
-                  const char*   defVal,
-                  bool (*checker)(char*));
-
-    void        load();
-    void        setDefault();
-    void        addWebui(WebUI::JSONencoder*);
-    Error       setStringValue(char* value);
-    const char* getStringValue();
-    const char* getDefaultString();
-
-    uint32_t get() { return _currentValue; }
 };
 
 class AxisSettings {

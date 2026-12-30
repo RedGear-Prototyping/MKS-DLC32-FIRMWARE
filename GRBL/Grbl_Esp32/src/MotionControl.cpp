@@ -453,14 +453,11 @@ GCUpdatePos mc_probe_cycle(float* target, plan_line_data_t* pl_data, uint8_t par
     // Set state variables and error out, if the probe failed and cycle with error is enabled.
     if (sys_probe_state == Probe::Active) {
         if (is_no_error) {
-            grbl_send(CLIENT_WEBUI, "Probe cycle succeed\n");
             memcpy(sys_probe_position, sys_position, sizeof(sys_position));
         } else {
-            grbl_send(CLIENT_WEBUI, "Probe cycle fail\n");
             sys_rt_exec_alarm = ExecAlarm::ProbeFailContact;
         }
     } else {
-        grbl_send(CLIENT_WEBUI, "Probe cycle succeed\n");
         sys.probe_succeeded = true;  // Indicate to system the probing cycle completed successfully.
     }
     sys_probe_state = Probe::Off;  // Ensure probe state monitor is disabled.
@@ -474,10 +471,8 @@ GCUpdatePos mc_probe_cycle(float* target, plan_line_data_t* pl_data, uint8_t par
     report_probe_parameters(CLIENT_ALL);
 #endif
     if (sys.probe_succeeded) {
-        // grbl_send(CLIENT_WEBUI, "Probe cycle succeed\n");
         return GCUpdatePos::System;  // Successful probe cycle.
     } else {
-        // grbl_send(CLIENT_WEBUI, "Probe cycle fail\n");
         return GCUpdatePos::Target;  // Failed to trigger probe within travel. With or without error.
     }
 }

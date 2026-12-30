@@ -119,36 +119,6 @@ void grbl_msg_sendf(uint8_t client, MsgLevel level, const char* format, ...) {
     }
 }
 
-//function to notify
-void grbl_notify(const char* title, const char* msg) {
-#ifdef ENABLE_NOTIFICATIONS
-    WebUI::notificationsservice.sendMSG(title, msg);
-#endif
-}
-
-void grbl_notifyf(const char* title, const char* format, ...) {
-    char    loc_buf[64];
-    char*   temp = loc_buf;
-    va_list arg;
-    va_list copy;
-    va_start(arg, format);
-    va_copy(copy, arg);
-    size_t len = vsnprintf(NULL, 0, format, arg);
-    va_end(copy);
-    if (len >= sizeof(loc_buf)) {
-        temp = new char[len + 1];
-        if (temp == NULL) {
-            return;
-        }
-    }
-    len = vsnprintf(temp, len + 1, format, arg);
-    grbl_notify(title, temp);
-    va_end(arg);
-    if (temp != loc_buf) {
-        delete[] temp;
-    }
-}
-
 static const int coordStringLen = 20;
 static const int axesStringLen  = coordStringLen * MAX_N_AXIS;
 
@@ -224,7 +194,6 @@ void report_status_message(Error status_code, uint8_t client) {
                     // don't close file
                     SD_ready_next = true;  // flag so system_execute_line() will send the next line
                 } else {
-                    grbl_notifyf("SD print error", "Error:%d during SD file at line: %d", status_code, sd_get_current_line_number());
                     grbl_sendf(CLIENT_ALL, "error:%d in SD file at line %d\r\n", status_code, sd_get_current_line_number());
                     closeFile();
                 }
@@ -273,7 +242,6 @@ std::map<Message, const char*> MessageText = {
 void report_feedback_message(Message message) {  // ok to send to all clients
 #if defined(ENABLE_SD_CARD)
     if (message == Message::SdFileQuit) {
-        grbl_notifyf("SD print canceled", "Reset during SD file at line: %d", sd_get_current_line_number());
         grbl_msg_sendf(CLIENT_SERIAL, MsgLevel::Info, "Reset during SD file at line: %d", sd_get_current_line_number());
 
     } else
@@ -530,17 +498,11 @@ void report_build_info(const char* line, uint8_t client) {
 #ifdef ALLOW_FEED_OVERRIDE_DURING_PROBE_CYCLES
     grbl_send(client, "A");
 #endif
-#ifdef ENABLE_BLUETOOTH
-    grbl_send(client, "B");
-#endif
 #ifdef ENABLE_SD_CARD
     grbl_send(client, "S");
 #endif
 #ifdef ENABLE_PARKING_OVERRIDE_CONTROL
     grbl_send(client, "R");
-#endif
-#if defined(ENABLE_WIFI)
-    grbl_send(client, "W");
 #endif
 #ifndef ENABLE_RESTORE_WIPE_ALL  // NOTE: Shown when disabled.
     grbl_send(client, "*");
@@ -561,12 +523,6 @@ void report_build_info(const char* line, uint8_t client) {
     // These will likely have a comma delimiter to separate them.
     grbl_send(client, "]\r\n");
     report_machine_type(client);
-#if defined(ENABLE_WIFI)
-    grbl_send(client, (char*)WebUI::wifi_config.info());
-#endif
-#if defined(ENABLE_BLUETOOTH)
-    grbl_send(client, (char*)WebUI::bt_config.info());
-#endif
 }
 
 // Prints the character string line Grbl has received from the user, which has been pre-parsed,
@@ -606,17 +562,6 @@ void report_realtime_status(uint8_t client) {
 #ifdef REPORT_FIELD_BUFFER_STATE
     if (bit_istrue(status_mask->get(), RtStatus::Buffer)) {
         int bufsize = DEFAULTBUFFERSIZE;
-#    if defined(ENABLE_WIFI) && defined(ENABLE_TELNET)
-        if (client == CLIENT_TELNET) {
-            bufsize = WebUI::telnet_server.get_rx_buffer_available();
-        }
-#    endif  //ENABLE_WIFI && ENABLE_TELNET
-#    if defined(ENABLE_BLUETOOTH)
-        if (client == CLIENT_BT) {
-            //TODO FIXME
-            bufsize = 512 - WebUI::SerialBT.available();
-        }
-#    endif  //ENABLE_BLUETOOTH
 
         if (client == CLIENT_SERIAL) {
             bufsize = client_get_rx_buffer_available(CLIENT_SERIAL);

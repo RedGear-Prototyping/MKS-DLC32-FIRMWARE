@@ -22,7 +22,7 @@
   Original Grbl only supports communication via serial port. That is why this
   file is call serial.cpp. Grbl_ESP32 supports many "clients".
 
-  Clients are sources of commands like the serial port or a bluetooth connection.
+  Clients are sources of commands like the serial port.
   Multiple clients can be active at a time. If a client asks for status, only the client will
   receive the reply to the command.
 
@@ -129,7 +129,6 @@ void client_init() {
     clientCheckTaskHandle = 0;
     // create a task to check for incoming data
     // For a 4096-word stack, uxTaskGetStackHighWaterMark reports 244 words available
-    // after WebUI attaches.
     xTaskCreatePinnedToCore(clientCheckTask,    // task
                             "clientCheckTask",  // name for task
                             4096*2,               // size of task stack
@@ -165,27 +164,6 @@ static uint8_t getClientChar(uint8_t* data) {
         *data = WebUI::inputBuffer.read();
         return CLIENT_INPUT;
     }
-    //currently is wifi or BT but better to prepare both can be live
-#ifdef ENABLE_BLUETOOTH
-    if (WebUI::SerialBT.hasClient()) {
-        if ((res = WebUI::SerialBT.read()) != -1) {
-            *data = res;
-            return CLIENT_BT;
-        }
-    }
-#endif
-#if defined(ENABLE_WIFI) && defined(ENABLE_HTTP) && defined(ENABLE_SERIAL2SOCKET_IN)
-    if (WebUI::Serial2Socket.available()) {
-        *data = WebUI::Serial2Socket.read();
-        return CLIENT_WEBUI;
-    }
-#endif
-#if defined(ENABLE_WIFI) && defined(ENABLE_TELNET)
-    if (WebUI::telnet_server.available()) {
-        *data = WebUI::telnet_server.read();
-        return CLIENT_TELNET;
-    }
-#endif
     return CLIENT_ALL;
 }
 
@@ -228,15 +206,6 @@ void clientCheckTask(void* pvParameters) {
         }  // if something available
         link_watchdog();
         WebUI::COMMANDS::handle();
-#ifdef ENABLE_WIFI
-        WebUI::wifi_config.handle();
-#endif
-#ifdef ENABLE_BLUETOOTH
-        WebUI::bt_config.handle();
-#endif
-#if defined(ENABLE_WIFI) && defined(ENABLE_HTTP) && defined(ENABLE_SERIAL2SOCKET_IN)
-        WebUI::Serial2Socket.handle_flush();
-#endif
         vTaskDelay(1 / portTICK_RATE_MS);  // Yield to other tasks
 
         static UBaseType_t uxHighWaterMark = 0;
@@ -428,23 +397,7 @@ void client_write(uint8_t client, const char* text) {
     if (client == CLIENT_INPUT) {
         return;
     }
-#ifdef ENABLE_BLUETOOTH
-    if (WebUI::SerialBT.hasClient() && (client == CLIENT_BT || client == CLIENT_ALL)) {
-        WebUI::SerialBT.print(text);
-        //delay(10); // possible fix for dropped characters
-    }
-#endif
-#if defined(ENABLE_WIFI) && defined(ENABLE_HTTP) && defined(ENABLE_SERIAL2SOCKET_OUT)
-    if (client == CLIENT_WEBUI || client == CLIENT_ALL) {
-        WebUI::Serial2Socket.write((const uint8_t*)text, strlen(text));
-    }
-#endif
-#if defined(ENABLE_WIFI) && defined(ENABLE_TELNET)
-    if (client == CLIENT_TELNET || client == CLIENT_ALL) {
-        WebUI::telnet_server.write((const uint8_t*)text, strlen(text));
-    }
-#endif
-    if (client == CLIENT_SERIAL){ // || client == CLIENT_ALL || client == CLIENT_LCD) {
+    if (client == CLIENT_SERIAL){
 #ifdef REVERT_TO_ARDUINO_SERIAL
         Serial.write(text);
 #else
@@ -460,20 +413,4 @@ void client_write(uint8_t client, const char* text) {
 void serila_write_into_buffer(uint8_t *data) {
 
     WebUI::inputBuffer.push((const char *)data);
-}
-
-void serial_web_input_into_buffer(uint8_t *data) { 
-
-    uint16_t k=0;
-    do{
-        client_buffer[CLIENT_SERIAL].write(data[k]);
-        k++;
-    }while((data[k] != '\0') && k != 255);
-    // client_write(CLIENT_SERIAL, (char *)data);
-}
-
-void serial_web_input_into_hex(uint8_t c) { 
-    client_buffer[CLIENT_SERIAL].write(c);
-
-    // client_write(CLIENT_SERIAL, (char *)&c);
 }

@@ -45,17 +45,11 @@ enum class Message : uint8_t {
 };
 
 #define CLIENT_SERIAL 0
-#define CLIENT_BT 1
-#define CLIENT_WEBUI 2
-#define CLIENT_TELNET 3
-#define CLIENT_INPUT 4
-#define CLIENT_LCD  5
-// #define CLIENT_SD  6
-#define CLIENT_USB  6
+#define CLIENT_INPUT 1
+#define CLIENT_USB 2
 
-#define CLIENT_ALL 0xFF
-#define CLIENT_COUNT 7  // total number of client types regardless if they are used
-// #define CLIENT_COUNT 5  // total number of client types regardless if they are used
+#define CLIENT_ALL 0xFF  // Eingang: alle Puffer. Ausgabe: niemand, Panel und USB nur ueber ihre eigene Nummer
+#define CLIENT_COUNT 3  // total number of client types regardless if they are used
 enum class MsgLevel : int8_t {  // Use $Message/Level
     None    = 0,
     Error   = 1,
@@ -70,9 +64,6 @@ void grbl_send(uint8_t client, const char* text);
 void grbl_sendf(uint8_t client, const char* format, ...);
 void grbl_msg_sendf(uint8_t client, MsgLevel level, const char* format, ...);
 
-//function to notify
-void grbl_notify(const char* title, const char* msg);
-void grbl_notifyf(const char* title, const char* format, ...);
 
 // Prints system status messages.
 void report_status_message(Error status_code, uint8_t client);

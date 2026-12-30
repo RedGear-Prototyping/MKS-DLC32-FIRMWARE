@@ -73,22 +73,7 @@ const char* const GRBL_VERSION_BUILD = "2026122201";
 // Do not guard this because it is needed for local files too
 #include "SDCard.h"
 
-#ifdef ENABLE_BLUETOOTH
-#    include "WebUI/BTConfig.h"
-#endif
 
-#ifdef ENABLE_WIFI
-#    include "WebUI/WifiConfig.h"
-#    ifdef ENABLE_HTTP
-#        include "WebUI/Serial2Socket.h"
-#    endif
-#    ifdef ENABLE_TELNET
-#        include "WebUI/TelnetServer.h"
-#    endif
-#    ifdef ENABLE_NOTIFICATIONS
-#        include "WebUI/NotificationsService.h"
-#    endif
-#endif
 
 #include "I2SOut.h"
 
@@ -116,4 +101,3 @@ void motors_to_cartesian(float* cartestian, float* motors, int n_axis);  // weak
 // Called if MACRO_BUTTON_0_PIN or MACRO_BUTTON_1_PIN or MACRO_BUTTON_2_PIN is defined
 void user_defined_macro(uint8_t index);
 
-void phy_init_reinit(void);

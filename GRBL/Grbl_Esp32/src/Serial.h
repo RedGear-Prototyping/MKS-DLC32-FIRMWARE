@@ -55,4 +55,3 @@ bool is_realtime_command(uint8_t data);
 
 // mks
 void serila_write_into_buffer(uint8_t *data);
-void serial_web_input_into_buffer(uint8_t *data);

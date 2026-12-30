@@ -92,38 +92,8 @@ const int MAX_N_AXIS = 6;
 // serial monitor, sender, etc uses a different value than 115200
 #define BAUD_RATE 115200
 
-//Connect to your local AP with these credentials
-//#define CONNECT_TO_SSID  "your SSID"
-//#define SSID_PASSWORD  "your SSID password"
 //CONFIGURE_EYECATCH_BEGIN (DO NOT MODIFY THIS LINE)
-//#define ENABLE_BLUETOOTH  // enable bluetooth
-
 #define ENABLE_SD_CARD                  /* enable use of SD Card to run jobs        */ 
-#define ENABLE_WIFI                     /* enable wifi                              */
-//#define ENABLE_LCD                      /* enable TS35 LCD for LVGL @ 6.12          */
-
-#if defined(ENABLE_WIFI) || defined(ENABLE_BLUETOOTH)
-#    define WIFI_OR_BLUETOOTH
-#endif
-
-#define ENABLE_HTTP                     /* enable HTTP and all related services              */                   
-// #define ENABLE_OTA                   /* enable OTA                                        */
-#define ENABLE_TELNET                   /* enable telnet                                     */
-#define ENABLE_TELNET_WELCOME_MSG       /* display welcome string when connect to telnet     */                           
-// #define ENABLE_MDNS                  /* enable mDNS discovery                             */   
-// #define ENABLE_SSDP                  /* enable UPNP discovery                             */   
-// #define ENABLE_NOTIFICATIONS         /* enable notifications                              */   
-
-#define ENABLE_SERIAL2SOCKET_IN
-#define ENABLE_SERIAL2SOCKET_OUT
-
-// Captive portal is used when WiFi is in access point mode.  It lets the
-// WebUI come up automatically in the browser, instead of requiring the user
-// to browse manually to a default URL.  It works like airport and hotel
-// WiFi that takes you a special page as soon as you connect to that AP.
-
-//#define ENABLE_CAPTIVE_PORTAL
-
 // Warning! The current authentication implementation is too weak to provide
 // security against an attacker, since passwords are stored and transmitted
 // "in the clear" over unsecured channels.  It should be treated as a
@@ -137,28 +107,6 @@ const char* const DEFAULT_ADMIN_PWD   = "admin";
 const char* const DEFAULT_USER_PWD    = "user";
 const char* const DEFAULT_ADMIN_LOGIN = "admin";
 const char* const DEFAULT_USER_LOGIN  = "user";
-#endif
-
-//Radio Mode
-const int ESP_RADIO_OFF = 0;
-const int ESP_WIFI_STA  = 1;
-const int ESP_WIFI_AP   = 2;
-const int ESP_BT        = 3;
-
-//Default mode
-#ifdef ENABLE_WIFI
-#    ifdef CONNECT_TO_SSID
-const int DEFAULT_RADIO_MODE = ESP_WIFI_STA;
-#    else
-const int DEFAULT_RADIO_MODE = ESP_WIFI_AP;
-#    endif  //CONNECT_TO_SSID
-#else
-#    undef ENABLE_NOTIFICATIONS
-#    ifdef ENABLE_BLUETOOTH
-const int DEFAULT_RADIO_MODE = ESP_BT;
-#    else
-const int DEFAULT_RADIO_MODE = ESP_RADIO_OFF;
-#    endif
 #endif
 
 // Define realtime command special characters. These characters are 'picked-off' directly from the
